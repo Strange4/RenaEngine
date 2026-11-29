@@ -4,9 +4,9 @@ import type { Application } from "pixi.js";
 import type { LiveViewRenderer } from "./liveViewRenderer";
 
 export function getInitialMap(renderables: GameRenderable[]): GameRenderable {
-  const map = renderables[0];
-  if (!map || map.type !== RenderableType.MAP) {
-    throw new Error("The initial renderable must define the map");
+  const map = renderables.find((renderable) => renderable.type === RenderableType.MAP);
+  if (!map) {
+    throw new Error("The initial change must include a map renderable");
   }
 
   if (

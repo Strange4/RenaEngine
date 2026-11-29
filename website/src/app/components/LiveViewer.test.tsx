@@ -223,7 +223,7 @@ describe("LiveViewer", () => {
     ["missing", []],
     ["non-map", [{ ...TEST_SCENE[1] }]],
   ])("logs an error when the initial %s renderable is invalid", async (_case, renderables) => {
-    const error = new Error("The initial renderable must define the map");
+    const error = new Error("The initial change must include a map renderable");
     const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
     mockGetInitialScene.mockResolvedValueOnce({ renderables });
 
