@@ -11,6 +11,8 @@
   --edge: #3a0a2a;
   --ink: #4a1230;
   --dim: #7a0050;
+  --deep: var(--dim);
+  --grad: linear-gradient(135deg, var(--pink) 0%, var(--magenta) 55%, var(--deep) 100%);
   --orange: #c2007a;
   --green: #087c47;
   --red: #a00036;
