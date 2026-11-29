@@ -79,7 +79,6 @@
   color: var(--red);
 }
 
-.tokens :global(.token-actions) button,
 .tokens :global(.token-dialog) > button {
   font: inherit;
   font-size: 0.85rem;
@@ -89,6 +88,28 @@
   border: none;
   border-radius: 999px;
   padding: 0.5rem 1.1rem;
+}
+
+.tokens :global(.token-actions) button {
+  padding: 0.75rem 1.2rem;
+  font-family: var(--px);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--pink);
+  border: 0.1875rem solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 0.3125rem 0 var(--magenta);
+}
+
+.tokens :global(.token-actions) button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.tokens :global(.token-actions) button:active:not(:disabled) {
+  transform: translateY(0.25rem);
+  box-shadow: 0 0.0625rem 0 var(--magenta);
 }
 
 .tokens :global(.token-actions) button:disabled {

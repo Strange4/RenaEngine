@@ -18,6 +18,21 @@
   color: var(--pink);
 }
 
+.logo {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0.125rem 0.125rem 0 var(--edge));
+  animation: bob 1.2s steps(2) infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-0.25rem);
+  }
+}
+
 .logout {
   width: auto;
   font-family: var(--px);
