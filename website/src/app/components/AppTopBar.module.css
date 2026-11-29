@@ -6,14 +6,14 @@
   gap: 1rem;
   padding: 0.6rem 1.5rem;
   background: var(--panel);
-  border-bottom: 4px solid var(--edge);
-  box-shadow: 0 4px 0 rgba(58, 10, 42, 0.3);
+  border-bottom: 0.25rem solid var(--edge);
+  box-shadow: 0 0.25rem 0 rgba(58, 10, 42, 0.3);
   color: var(--ink);
 }
 
 .team {
   font-family: var(--px);
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.6;
   color: var(--pink);
 }
@@ -21,15 +21,15 @@
 .logout {
   width: auto;
   font-family: var(--px);
-  font-size: 9px;
+  font-size: 0.5625rem;
   line-height: 1.6;
   text-transform: uppercase;
   color: var(--ink);
   background: var(--panel2);
-  border: 3px solid var(--edge);
+  border: 0.1875rem solid var(--edge);
   border-radius: 0;
   padding: 0.5rem 0.8rem;
-  box-shadow: 0 4px 0 var(--edge);
+  box-shadow: 0 0.25rem 0 var(--edge);
   cursor: pointer;
 }
 
@@ -38,8 +38,8 @@
 }
 
 .logout:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--edge);
+  transform: translateY(0.1875rem);
+  box-shadow: 0 0.0625rem 0 var(--edge);
 }
 
 .logout:disabled {

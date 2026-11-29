@@ -15,10 +15,10 @@
 .card {
   position: relative;
   z-index: 1;
-  width: min(440px, calc(100vw - 2rem));
+  width: min(27.5rem, calc(100vw - 2rem));
   background: var(--panel);
-  border: 4px solid var(--edge);
-  box-shadow: inset 0 0 0 2px var(--line), 8px 8px 0 var(--edge);
+  border: 0.25rem solid var(--edge);
+  box-shadow: inset 0 0 0 0.125rem var(--line), 0.5rem 0.5rem 0 var(--edge);
   padding: 2rem 2.25rem 2.25rem;
   animation: enter 0.5s steps(5) both;
 }
@@ -35,18 +35,18 @@
   width: 72px;
   height: 72px;
   image-rendering: pixelated;
-  filter: drop-shadow(4px 4px 0 var(--edge));
+  filter: drop-shadow(0.25rem 0.25rem 0 var(--edge));
   animation: bob 1.2s steps(2) infinite;
 }
 
 .title {
   margin: 0;
   font-family: var(--px);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 400;
   line-height: 1.3;
   color: var(--pink);
-  text-shadow: 4px 4px 0 var(--edge);
+  text-shadow: 0.25rem 0.25rem 0 var(--edge);
 }
 
 .form {
@@ -59,7 +59,7 @@
   width: auto;
   margin-top: 0.9rem;
   font-family: var(--px);
-  font-size: 9px;
+  font-size: 0.5625rem;
   line-height: 1.6;
   text-transform: uppercase;
   color: var(--pink);
@@ -69,27 +69,27 @@
   width: 100%;
   margin: 0;
   font: inherit;
-  font-size: 26px;
+  font-size: 1.625rem;
   padding: 0.4rem 0.75rem;
   background: var(--field);
   color: var(--ink);
-  border: 3px solid var(--edge);
+  border: 0.1875rem solid var(--edge);
   border-radius: 0;
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow: inset 0 0 0 0.125rem var(--line);
   outline: none;
 }
 
 .input:focus {
-  outline: 3px solid var(--pink);
+  outline: 0.1875rem solid var(--pink);
   outline-offset: 0;
 }
 
 .hint {
   margin: 0.9rem 0 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--green);
   background: var(--field);
-  border: 3px dashed var(--line);
+  border: 0.1875rem dashed var(--line);
   padding: 0.4rem 0.7rem;
 }
 
@@ -99,10 +99,10 @@
 
 .error {
   margin: 0.9rem 0 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--red);
   background: var(--blush);
-  border: 3px solid var(--red);
+  border: 0.1875rem solid var(--red);
   padding: 0.4rem 0.7rem;
   animation: shake 0.35s steps(6);
 }
@@ -112,14 +112,14 @@
   margin-top: 1.75rem;
   padding: 0.9rem 1rem;
   font-family: var(--px);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
   text-transform: uppercase;
   color: #fff;
   background: var(--pink);
-  border: 3px solid var(--edge);
+  border: 0.1875rem solid var(--edge);
   border-radius: 0;
-  box-shadow: 0 6px 0 var(--magenta);
+  box-shadow: 0 0.375rem 0 var(--magenta);
   cursor: pointer;
 }
 
@@ -128,8 +128,8 @@
 }
 
 .submit:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 var(--magenta);
+  transform: translateY(0.25rem);
+  box-shadow: 0 0.125rem 0 var(--magenta);
 }
 
 .submit:disabled {
@@ -140,22 +140,22 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(1rem);
   }
 }
 
 @keyframes bob {
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-0.25rem);
   }
 }
 
 @keyframes shake {
   25% {
-    transform: translateX(-5px);
+    transform: translateX(-0.3125rem);
   }
   75% {
-    transform: translateX(5px);
+    transform: translateX(0.3125rem);
   }
 }
 
