@@ -105,9 +105,7 @@ internal class GameRoom<G, S, A>
 
     private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
     {
-        Dictionary<string, S> pendingStates = playerToState
-            .Where(player => _connections.ContainsKey(player.Key))
-            .ToDictionary();
+        Dictionary<string, S> pendingStates = playerToState.Where(player => _connections.ContainsKey(player.Key)).ToDictionary();
 
         if (pendingStates.Count == 0)
         {
