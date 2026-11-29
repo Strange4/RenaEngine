@@ -105,18 +105,18 @@ internal class GameRoom<G, S, A>
 
     private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
     {
-        Dictionary<string, S> activeStates = playerToState
+        Dictionary<string, S> pendingStates = playerToState
             .Where(player => _connections.ContainsKey(player.Key))
-            .ToDictionary(player => player.Key, player => player.Value);
+            .ToDictionary();
 
-        if (activeStates.Count == 0)
+        if (pendingStates.Count == 0)
         {
             return [];
         }
 
         using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
 
-        foreach ((string id, S state) in activeStates)
+        foreach ((string id, S state) in pendingStates)
         {
             if (!_connections.TryGetValue(id, out Connection? connectionInfo))
             {
@@ -151,7 +151,7 @@ internal class GameRoom<G, S, A>
 
         Dictionary<string, A> results = [];
 
-        foreach ((string id, var _) in activeStates)
+        foreach ((string id, var _) in pendingStates)
         {
             if (!_connections.TryGetValue(id, out Connection? connectionInfo))
             {
@@ -181,6 +181,8 @@ internal class GameRoom<G, S, A>
                     }
 
                     await stream.WriteAsync(buffer.AsMemory(0, result.Count));
+                    // TODO: #164 We should update the player status based on the docker container and remove them from the game.
+                    // If a real player gets disconnected from a testing game, testing game should abort (since it will be bots playing againts bots).
                     done = result.EndOfMessage;
                 }
             }

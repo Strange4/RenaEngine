@@ -44,7 +44,7 @@ public class GameRoomTests
         room.RemovePlayer("player-1");
         await room.RunRoom();
 
-        Assert.That(room.IsEmpty, Is.True);
+    Assert.That(room.IsEmpty, Is.True);
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
@@ -79,7 +79,7 @@ public class GameRoomTests
         var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Closed);
-        var channel = Channel.CreateBounded<Rena.Utility.Result<bool>>(1);
+        var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
 
         room.AddPlayer("player-1", new(socket, channel.Writer));
         MockGame.Mock.GetInitial(Arg.Any<HashSet<string>>()).Returns(new Dictionary<string, GameState> { ["player-1"] = new() { X = 0 } });
@@ -95,7 +95,7 @@ public class GameRoomTests
     [Test]
     public void RenaOptions_TurnTimeout_DefaultsToMilliseconds()
     {
-        var options = new Rena.RenaOptions();
+        var options = new RenaOptions();
 
         Assert.That(options.TurnTimeoutMilliseconds, Is.EqualTo(400));
     }
