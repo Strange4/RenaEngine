@@ -74,7 +74,7 @@ internal class MatchMaker<G, S, A>(IDockerService dockerService, ILogger<MatchMa
 
         // We're in a test room. And someone might want to watch
         RenderableBroadcaster broadcaster = new();
-        room = new(numPlayers, logger, broadcaster);
+        room = new(numPlayers, logger, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds);
 
         bool notAddedBefore = _playerRooms.TryAdd(playerId, room);
 

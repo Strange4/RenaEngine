@@ -21,6 +21,7 @@ internal class GameRoom<G, S, A>
     private readonly ConcurrentDictionary<string, Connection> _connections;
 
     private readonly int _roomSize;
+    private readonly int _turnTimeoutMilliseconds;
     private readonly ILogger _logger;
     public readonly IRenderableWatcher? RenderableWatcher;
 
@@ -28,11 +29,14 @@ internal class GameRoom<G, S, A>
 
     public bool IsFull => _connections.Count >= _roomSize;
 
-    public GameRoom(int roomSize, ILogger logger, IRenderableWatcher? renderableWatcher = null)
+    public bool IsEmpty => _connections.IsEmpty;
+
+    public GameRoom(int roomSize, ILogger logger, IRenderableWatcher? renderableWatcher = null, int turnTimeoutMilliseconds = 400)
     {
         _connections = [];
         RenderableWatcher = renderableWatcher;
         _roomSize = roomSize;
+        _turnTimeoutMilliseconds = turnTimeoutMilliseconds;
         _logger = logger;
     }
 
@@ -59,12 +63,15 @@ internal class GameRoom<G, S, A>
         // Set all start renderables
         this.RenderableWatcher?.SetCurrentRenderables(game.GetAllRenderables());
 
-        while (!game.IsGameOver())
+        while (!game.IsGameOver() && !this.IsEmpty)
         {
-            // TODO (#164): break out of this loop and return when
-            // there are no longer players in this room (everyone crashed).
             this._logger.LogDebug("playing a turn in the room");
             Dictionary<string, A> actions = await this.SendAndWaitForResult(statesToSend);
+
+            if (this.IsEmpty)
+            {
+                break;
+            }
 
             statesToSend = game.DoAction(actions);
 
@@ -84,37 +91,109 @@ internal class GameRoom<G, S, A>
 
     public ICollection<string> PlayerIds => _connections.Keys;
 
+    private bool RemoveDisconnectedPlayer(string playerId, WebSocket connection)
+    {
+        if (connection.State == WebSocketState.Open)
+        {
+            return false;
+        }
+
+        this._logger.LogWarning("Player {Id} has disconnected (WebSocket state: {State})", playerId, connection.State);
+        this.RemovePlayer(playerId);
+        return true;
+    }
+
     private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
     {
-        foreach ((string id, S state) in playerToState)
+        Dictionary<string, S> activeStates = playerToState
+            .Where(player => _connections.ContainsKey(player.Key))
+            .ToDictionary(player => player.Key, player => player.Value);
+
+        if (activeStates.Count == 0)
         {
-            this._logger.LogDebug("sedning state to player {id}", id);
-            (WebSocket connection, ChannelWriter<Result<bool>> endGameListener) = _connections[id];
+            return [];
+        }
+
+        using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
+
+        foreach ((string id, S state) in activeStates)
+        {
+            if (!_connections.TryGetValue(id, out Connection? connectionInfo))
+            {
+                continue;
+            }
+
+            this._logger.LogDebug("sending state to player {Id}", id);
+            (WebSocket connection, ChannelWriter<Result<bool>> _) = connectionInfo;
+            if (this.RemoveDisconnectedPlayer(id, connection))
+            {
+                continue;
+            }
+
             using MemoryStream stream = new();
             Serializer.Serialize(stream, state);
-            // TODO (#164): put a cancelation token for timeout based on settings
             // TODO (#164): break down the message in to smaller ones instead of sending it all at once
-            await connection.SendAsync(new ArraySegment<byte>(stream.ToArray()), WebSocketMessageType.Binary, true, CancellationToken.None);
+            try
+            {
+                await connection.SendAsync(new ArraySegment<byte>(stream.ToArray()), WebSocketMessageType.Binary, true, timeout.Token);
+            }
+            catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
+            {
+                this._logger.LogWarning(exception, "Player {Id} timed out or crashed while receiving game state", id);
+                this.RemovePlayer(id);
+            }
+
+            if (this.IsEmpty)
+            {
+                return [];
+            }
         }
 
         Dictionary<string, A> results = [];
 
-        foreach ((string id, var _) in playerToState)
+        foreach ((string id, var _) in activeStates)
         {
-            (WebSocket connection, ChannelWriter<Result<bool>> endGameListener) = _connections[id];
+            if (!_connections.TryGetValue(id, out Connection? connectionInfo))
+            {
+                continue;
+            }
+
+            (WebSocket connection, ChannelWriter<Result<bool>> _) = connectionInfo;
+            if (this.RemoveDisconnectedPlayer(id, connection))
+            {
+                continue;
+            }
 
             bool done = false;
             byte[] buffer = new byte[1024];
             using MemoryStream stream = new();
-            this._logger.LogDebug("receiving state from player {id}", id);
-            while (!done)
+            this._logger.LogDebug("receiving state from player {Id}", id);
+            try
             {
-                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, CancellationToken.None);
-                stream.Write(buffer, 0, result.Count);
-                // TODO: #164 when a player is disconnected in a real game, they must have aborted
-                // or the container has crashed. We should update the player status based on the docker container and remove them from the game.
-                // If a real player gets disconnected from a testing game, testing game should abort (since it will be bots playing againts bots).
-                done = result.EndOfMessage;
+                while (!done)
+                {
+                    WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
+                    if (result.MessageType == WebSocketMessageType.Close)
+                    {
+                        this._logger.LogWarning("Player {Id} closed the WebSocket connection", id);
+                        this.RemovePlayer(id);
+                        break;
+                    }
+
+                    await stream.WriteAsync(buffer.AsMemory(0, result.Count));
+                    done = result.EndOfMessage;
+                }
+            }
+            catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
+            {
+                this._logger.LogWarning(exception, "Player {Id} timed out or crashed while sending an action", id);
+                this.RemovePlayer(id);
+                continue;
+            }
+
+            if (!_connections.ContainsKey(id))
+            {
+                continue;
             }
 
             // reset the position so that the deserializer can read it

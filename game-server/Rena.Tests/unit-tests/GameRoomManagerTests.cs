@@ -23,7 +23,7 @@ public class GameRoomManagerTests
 
         _manager = new GameRoomManager<MockGame, GameState, GameAction>(_mockMatchmaker, 2, logger);
 
-        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, null);
+        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, null, 400);
 
         _mockMatchmaker
             .GetTestRoom(Arg.Any<string>(), Arg.Any<int>())

@@ -1,6 +1,5 @@
 // AI contribution: No substantial AI-generated code
 using System.Net.WebSockets;
-using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +21,12 @@ public class GameSocketTests
 
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?> { { "RenaOptions:TSProtoPath", "TESTING" }, { "RenaOptions:RoomSize", "1" } }
+            new Dictionary<string, string?>
+            {
+                { "RenaOptions:TSProtoPath", "TESTING" },
+                { "RenaOptions:RoomSize", "1" },
+                { "RenaOptions:TurnTimeoutMilliseconds", "400" },
+            }
         );
         builder.SetRenaServices<TestGame, GameState, GameAction>();
 
@@ -57,7 +61,7 @@ public class GameSocketTests
             if (receiveResult.MessageType == WebSocketMessageType.Close)
                 break;
 
-            ms.Write(receiveBuffer, 0, receiveResult.Count);
+            await ms.WriteAsync(receiveBuffer.AsMemory(0, receiveResult.Count));
         } while (!receiveResult.EndOfMessage);
 
         return ms.ToArray();
@@ -66,11 +70,6 @@ public class GameSocketTests
     private static async Task<GameState> ReceiveStateFromSocket(WebSocket socket)
     {
         return Serializer.Deserialize<GameState>(await ReceiveBytesFromSocket(socket));
-    }
-
-    private static async Task<string> ReceiveStringFromSocket(WebSocket socket)
-    {
-        return Encoding.UTF8.GetString(await ReceiveBytesFromSocket(socket));
     }
 
     private static async Task<WebSocketReceiveResult> WaitForClose(WebSocket webSocket)
