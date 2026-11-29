@@ -1,8 +1,9 @@
-// AI contribution: No substantial AI-generated code
+// AI contribution: Below 50% AI-generated
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppTopBar from "@/app/components/AppTopBar";
 import AdminLiveViewerForm from "@/app/components/AdminLiveViewerForm";
+import CodeUploadPanel from "@/app/components/CodeUploadPanel";
 import FeatureToggleControl from "@/app/components/FeatureToggleControl";
 import ParticipantTokenManager from "@/app/components/ParticipantTokenManager";
 import { getFeatureSetting } from "@/server/lib/game-server-settings";
@@ -73,6 +74,16 @@ export default async function AdminPage() {
             <p className={styles.description}>Open a participant's live game.</p>
             <AdminLiveViewerForm />
           </section>
+          <CodeUploadPanel
+            title="Upload test agent"
+            description="Upload an official test agent as a ZIP archive."
+            inputId="test-agent"
+            inputLabel="Test agent archive"
+            hint="ZIP files up to 8 MiB are accepted."
+            buttonLabel="Upload test agent"
+            endpoint={null}
+            unavailableMessage="Sending test agents to the game server is not available yet."
+          />
         </div>
       </main>
     </div>
