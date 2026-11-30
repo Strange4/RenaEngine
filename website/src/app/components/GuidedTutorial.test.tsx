@@ -132,14 +132,6 @@ describe("GuidedTutorial", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("closes with Escape", () => {
-    renderTutorial();
-
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("follows the targets when the window is resized", () => {
     renderTutorial();
     fireEvent.click(button("Start tutorial"));

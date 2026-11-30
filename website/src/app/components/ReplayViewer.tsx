@@ -111,6 +111,7 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
   }, [gameId, recording]);
 
   return (
+    <>
     <div className="replay-viewer" data-testid="replay-viewer">
       <div
         ref={containerRef}
@@ -126,12 +127,13 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
       onPause={() => controllerRef.current?.pause()}
       onSpeedChange={(speed) => controllerRef.current?.setSpeed(speed)}
       />
+      </div>
       {/* Provides the user with a Guided Tutorial on how to use the playback replay viewer control components */}
       <GuidedTutorial
         title="TUTORIAL"
         description="How to use the game playback controls"
         steps={REPLAY_TUTORIAL_STEPS}
       />
-    </div>
+    </>
   );
 }
