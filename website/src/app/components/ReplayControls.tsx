@@ -109,10 +109,10 @@ export default function ReplayControls({
   //Giving play an pause the same data-tutorial tag since the element stays in the same spot regardless of play or pause symbols
   return (
     <div className="replay-controls" role="toolbar" aria-label="Replay controls">
-      <button type="button" aria-label="Step back" title="Step back" onClick={onStepBackward} data-tutorial="step-back">
+      <button type="button" aria-label="Step back" title="Step back" onClick={onStepBackward} data-tutorial="step-back" disabled={!canStepBackward}>
         <RotateCcw aria-hidden="true">{stepNumber}</RotateCcw>
       </button>
-      <button type="button" aria-label="Go to start" title="Go to start" onClick={onGoToStart} data-tutorial="go-to-start">
+      <button type="button" aria-label="Go to start" title="Go to start" onClick={onGoToStart} data-tutorial="go-to-start" disabled={!canGoToStart}>
         <SkipBack aria-hidden="true" fill="currentColor" />
       </button>
       {playing ? (
@@ -120,14 +120,14 @@ export default function ReplayControls({
           <Pause aria-hidden="true" fill="currentColor" />
         </button>
       ) : (
-        <button type="button" className="replay-play" aria-label="Play" title="Play" onClick={onPlay} data-tutorial="play-pause">
+        <button type="button" className="replay-play" aria-label="Play" title="Play" onClick={onPlay} data-tutorial="play-pause" disabled={!canPlay}>
           <Play aria-hidden="true" fill="currentColor" />
         </button>
       )}
       <button type="button" aria-label="Go to end" title="Go to end" onClick={onGoToEnd} data-tutorial="go-to-end">
         <SkipForward aria-hidden="true" fill="currentColor" />
       </button>
-      <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} data-tutorial="step-forward">
+      <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} data-tutorial="step-forward" disabled={!canStepForward}>
         <RotateCw aria-hidden="true">{stepNumber}</RotateCw>
       </button>
       <SpeedMenuDropdown speed={speed} onSpeedChange = {onSpeedChange} />
