@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Rena.Server.GameSockets;
+using Rena.Server.Rendering;
 
 namespace Rena.Tests.Unit;
 
@@ -14,6 +15,7 @@ public class GameRoomManagerTests
     private IMatchMaker<MockGame, GameState, GameAction> _mockMatchmaker;
 
     private GameRoom<MockGame, GameState, GameAction> _mockRoom;
+    private IReplayManager _mockReplayManager;
 
     [SetUp]
     public void SetUp()
@@ -21,9 +23,10 @@ public class GameRoomManagerTests
         var logger = Substitute.For<ILogger>();
         _mockMatchmaker = Substitute.For<IMatchMaker<MockGame, GameState, GameAction>>();
 
+        _mockReplayManager = Substitute.For<IReplayManager>();
         _manager = new GameRoomManager<MockGame, GameState, GameAction>(_mockMatchmaker, 2, logger);
 
-        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, null);
+        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, _mockReplayManager, null);
 
         _mockMatchmaker
             .GetTestRoom(Arg.Any<string>(), Arg.Any<int>())

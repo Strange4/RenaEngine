@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
 using Rena.Server.DockerManager;
 using Rena.Server.GameSockets;
+using Rena.Server.Rendering;
 
 internal static class RenaServerSetup
 {
@@ -45,6 +46,7 @@ internal static class RenaServerSetup
             return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger);
         });
 
+        builder.Services.AddSingleton<IReplayManager, ReplayManager>();
         builder.Services.AddOptions<RenaOptions>().BindConfiguration(RenaOptions.SectionName).ValidateOnStart();
         return renaOptions;
     }
@@ -64,5 +66,6 @@ internal static class RenaServerSetup
         app.MapPut("/settings/features/{featureKey}", RenaServerHandlers.UpdateFeatureSetting);
         app.MapPost("/upload/{playerId}", RenaServerHandlers.HandleUpload).DisableAntiforgery();
         app.MapGet("/render/stream/{playerId}", RenaServerHandlers.HandleSSEConnection);
+        app.MapGet("/render/replay/{replayId}", RenaServerHandlers.HandleGetReplay);
     }
 }

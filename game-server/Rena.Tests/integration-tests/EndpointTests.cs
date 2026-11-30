@@ -125,6 +125,13 @@ public class EndpointTests
         request.Headers.Authorization = new("Bearer", token);
         return request;
     }
+
+    [Test]
+    public async Task GetReplay_ReturnsNotFound_WhenReplayDoesNotExist()
+    {
+        using HttpResponseMessage response = await _client.GetAsync("/render/replay/non-existent-replay");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
 }
 
 [TestFixture]

@@ -24,17 +24,19 @@ internal class GameRoom<G, S, A>
     private readonly int _roomSize;
     private readonly ILogger _logger;
     public readonly IRenderableWatcher? RenderableWatcher;
+    public readonly IReplayManager ReplayManager;
 
     public bool IsStarted { get; private set; } = false;
 
     public bool IsFull => _connections.Count >= _roomSize;
 
-    public GameRoom(int roomSize, ILogger logger, IRenderableWatcher? renderableWatcher = null)
+    public GameRoom(int roomSize, ILogger logger, IReplayManager replayManager, IRenderableWatcher? renderableWatcher = null)
     {
         _connections = [];
         RenderableWatcher = renderableWatcher;
         _roomSize = roomSize;
         _logger = logger;
+        this.ReplayManager = replayManager;
     }
 
     public bool AddPlayer(string playerId, Connection connectionInfo)
@@ -74,6 +76,19 @@ internal class GameRoom<G, S, A>
         }
 
         this._logger.LogDebug("ended the game");
+
+        if (RenderableWatcher is RenderableBroadcaster broadcaster)
+        {
+            try
+            {
+                string replayId = await this.ReplayManager.SaveReplayAsync(broadcaster.GetHistory(), CancellationToken.None);
+                this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
+            }
+            catch (Exception ex)
+            {
+                this._logger.LogDebug(ex, "Failed to save replay");
+            }
+        }
 
         // Send to all the listeners that the game ended sucessfully
         foreach (var id in _connections.Keys.ToList())

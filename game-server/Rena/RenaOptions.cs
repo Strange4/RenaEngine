@@ -34,4 +34,6 @@ public record class RenaOptions
 
     [Required]
     public string HostBotDockerfile { get; set; } = "./HouseBot/typescript.Dockerfile";
+
+    public string ReplayPath { get; set; } = "./replays";
 }
