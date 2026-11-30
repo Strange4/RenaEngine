@@ -11,6 +11,9 @@ import {Animator, ANIMATION_DURATION} from "@/app/viewer/animator"; //animations
 import {PlaybackState, ReplayController, type ReplayStatus} from "@/app/viewer/replayController";
 import { createRendererHandlers } from "@/app/viewer/renderableHandler";
 import type { RenderableChange } from "@/shared/renderable";
+import GuidedTutorial from "@/app/components/GuidedTutorial";
+import {REPLAY_TUTORIAL_STEPS} from "@/app/viewer/tutorialElements";
+
 
 interface ReplayViewerProps {
   gameId: string;
@@ -122,6 +125,12 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
       onPlay={() => controllerRef.current?.play()}
       onPause={() => controllerRef.current?.pause()}
       onSpeedChange={(speed) => controllerRef.current?.setSpeed(speed)}
+      />
+      {/* Provides the user with a Guided Tutorial on how to use the playback replay viewer control components */}
+      <GuidedTutorial
+        title="TUTORIAL"
+        description="How to use the game playback controls"
+        steps={REPLAY_TUTORIAL_STEPS}
       />
     </div>
   );
