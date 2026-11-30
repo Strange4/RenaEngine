@@ -238,10 +238,11 @@ export default function GuidedTutorial({title, description, steps}: GuidedTutori
                         <p id={textId} className={styles.text}>{step.text}</p>
                         <div className={styles.buttons}>
                             <button type="button" className={styles.button} onClick={back} disabled={isFirst}> Back </button>
-                            <span className={styles.progress}> {index+1} / {steps.length} </span>
                             <button type="button" className={styles.button} onClick={next} ref={nextButtonRef}>{isLast ? "Done" : "Next"} </button>
 
                         </div>
+                        <p className={styles.progress}> {index+1} / {steps.length} </p>
+
                     </div>
                     )
                 )}
