@@ -1,13 +1,18 @@
+// AI contribution: No substantial AI-generated code
 "use client";
 
 import { ChevronRight, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from "lucide-react";
 import { PLAYBACK_SPEEDS } from "../viewer/replayController";
 import {useEffect, useRef, useState} from "react";
 
-// TODO (171-175): connect the buttons to the ReplayController
 interface ReplayControlsProps {
   playing?: boolean;
   speed?: number; //default is 1x
+  canPlay?: boolean; //false disables play, e.g. at the end of the recording
+  canStepForward?: boolean; //false disables step forward, e.g. at the end of the recording
+  canStepBackward?: boolean; //false disables step back, e.g. at the start of the recording
+  canGoToStart?: boolean; //false disables go to start, e.g. already at the start of the recording
+  canGoToEnd?: boolean; //false disables go to end, e.g. already at the end of the recording
   onPlay?: () => void;
   onPause?: () => void;
   onStepBackward?: () => void;
@@ -98,6 +103,11 @@ function SpeedMenuDropdown({speed, onSpeedChange}: SpeedMenuItem){
 export default function ReplayControls({
   playing = false,
   speed = 1,
+  canPlay = true,
+  canStepForward = true,
+  canStepBackward = true,
+  canGoToStart = true,
+  canGoToEnd = true,
   onPlay,
   onPause,
   onStepBackward,
@@ -124,7 +134,7 @@ export default function ReplayControls({
           <Play aria-hidden="true" fill="currentColor" />
         </button>
       )}
-      <button type="button" aria-label="Go to end" title="Go to end" onClick={onGoToEnd} data-tutorial="go-to-end">
+      <button type="button" aria-label="Go to end" title="Go to end" onClick={onGoToEnd} data-tutorial="go-to-end" disabled={!canGoToEnd}>
         <SkipForward aria-hidden="true" fill="currentColor" />
       </button>
       <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} data-tutorial="step-forward" disabled={!canStepForward}>
