@@ -71,8 +71,13 @@
   color: var(--dim);
 }
 
-.liveViewer {
-  grid-column: 2;
+/* Each column stacks its own cards, so a short card never leaves a gap
+   beside a tall card in the other column. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
 }
 
 .error {
@@ -143,6 +148,18 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Long participant lists scroll inside the card instead of stretching it. */
+.tokens :global(.token-table-wrapper) {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.tokens :global(.token-table) thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
 }
 
 .tokens :global(.token-table) th,
@@ -232,10 +249,6 @@
 @media (max-width: 600px) {
   .dashboard {
     grid-template-columns: 1fr;
-  }
-
-  .liveViewer {
-    grid-column: auto;
   }
 }
 
