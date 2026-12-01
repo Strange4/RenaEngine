@@ -30,6 +30,10 @@ public record class RenaOptions
     public int RoomSize { get; set; } = 2;
 
     [Required]
+    [Range(1, int.MaxValue)]
+    public int TurnTimeoutMilliseconds { get; set; } = 400;
+
+    [Required]
     public string HostBotZipPath { get; set; } = "./HouseBot/typescript_bot.zip";
 
     [Required]
