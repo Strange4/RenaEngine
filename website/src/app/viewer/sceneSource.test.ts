@@ -22,6 +22,15 @@ const ship: GameRenderable = {
   layer: 1,
 };
 
+const decoration: GameRenderable = {
+  id: "decoration",
+  position: [2, 1],
+  assetPath: "/sprites/tree.png",
+  size: [1, 1],
+  type: RenderableType.DECORATION,
+  layer: 1,
+};
+
 const firstChange: RenderableChange = { index: 1, changes: [map, ship] };
 const scene = { setup: { tileSize: 40, resolution: [DEFAULT_VIEWER_WIDTH, 480] }, renderables: [map, ship] };
 
@@ -62,6 +71,18 @@ describe("scene sources", () => {
     await expect(getSceneSource(new RecordedRenderableChangeSource(recording)).getInitialScene()).resolves.toEqual(scene);
   });
 
+  it("finds the map in a mixed first change and keeps every renderable", async () => {
+    const renderables = [ship, map, decoration];
+    const recording: RenderableChange[] = [{ index: 1, changes: renderables }];
+
+    await expect(
+      getSceneSource(new RecordedRenderableChangeSource(recording)).getInitialScene(),
+    ).resolves.toEqual({
+      setup: { tileSize: 40, resolution: [DEFAULT_VIEWER_WIDTH, 480] },
+      renderables,
+    });
+  });
+
   it("skips removed renderables", async () => {
     const change = { index: 1, changes: [map, ship, { ...ship, id: "sunk", removed: true }] };
 
@@ -74,7 +95,7 @@ describe("scene sources", () => {
 
     send({ index: 1, changes: [ship] });
 
-    await expect(pending).rejects.toThrow("The initial renderable must define the map");
+    await expect(pending).rejects.toThrow("The initial change must include a map renderable");
   });
 
   it("gives the mock scene and its setup as the initial scene", async () => {

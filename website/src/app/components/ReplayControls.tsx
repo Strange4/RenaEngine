@@ -70,8 +70,9 @@ function SpeedMenuDropdown({speed, onSpeedChange}: SpeedMenuItem){
 
 
 //whole speed menu dropdown gets returned as suggested above
+// TUTORIAL SCREEN: data-tutorial marks each element such that the text box matches on the display
   return(
-    <div className="replay-speed" ref={menuRef}>
+    <div className="replay-speed" ref={menuRef} data-tutorial="speed">
       <button type="button" className="replay-speed-button" aria-label={`Speed ${formatSpeed(speed)}`} aria-haspopup="menu" aria-expanded = {open} title="Playback speed"
       onClick={()=> setOpen((wasOpen) => !wasOpen)}>
 
@@ -115,27 +116,28 @@ export default function ReplayControls({
   onGoToEnd,
   onSpeedChange,
 }: ReplayControlsProps) {
+  //Giving play an pause the same data-tutorial tag since the element stays in the same spot regardless of play or pause symbols
   return (
     <div className="replay-controls" role="toolbar" aria-label="Replay controls">
-      <button type="button" aria-label="Step back" title="Step back" onClick={onStepBackward} disabled={!canStepBackward}>
+      <button type="button" aria-label="Step back" title="Step back" onClick={onStepBackward} data-tutorial="step-back" disabled={!canStepBackward}>
         <RotateCcw aria-hidden="true">{stepNumber}</RotateCcw>
       </button>
-      <button type="button" aria-label="Go to start" title="Go to start" onClick={onGoToStart} disabled={!canGoToStart}>
+      <button type="button" aria-label="Go to start" title="Go to start" onClick={onGoToStart} data-tutorial="go-to-start" disabled={!canGoToStart}>
         <SkipBack aria-hidden="true" fill="currentColor" />
       </button>
       {playing ? (
-        <button type="button" className="replay-play replay-pause" aria-label="Pause" title="Pause" onClick={onPause}>
+        <button type="button" className="replay-play replay-pause" aria-label="Pause" title="Pause" onClick={onPause} data-tutorial="play-pause">
           <Pause aria-hidden="true" fill="currentColor" />
         </button>
       ) : (
-        <button type="button" className="replay-play" aria-label="Play" title="Play" onClick={onPlay} disabled={!canPlay}>
+        <button type="button" className="replay-play" aria-label="Play" title="Play" onClick={onPlay} data-tutorial="play-pause" disabled={!canPlay}>
           <Play aria-hidden="true" fill="currentColor" />
         </button>
       )}
-      <button type="button" aria-label="Go to end" title="Go to end" onClick={onGoToEnd} disabled={!canGoToEnd}>
+      <button type="button" aria-label="Go to end" title="Go to end" onClick={onGoToEnd} data-tutorial="go-to-end" disabled={!canGoToEnd}>
         <SkipForward aria-hidden="true" fill="currentColor" />
       </button>
-      <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} disabled={!canStepForward}>
+      <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} data-tutorial="step-forward" disabled={!canStepForward}>
         <RotateCw aria-hidden="true">{stepNumber}</RotateCw>
       </button>
       <SpeedMenuDropdown speed={speed} onSpeedChange = {onSpeedChange} />

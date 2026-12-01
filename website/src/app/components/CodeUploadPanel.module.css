@@ -62,13 +62,26 @@
 
 .uploadInput::file-selector-button {
   margin-right: 0.75rem;
-  padding: 0.45rem 0.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--blush);
-  color: var(--deep);
-  font-weight: 700;
+  padding: 0.6rem 0.9rem;
+  font-family: var(--px);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--pink);
+  border: 0.1875rem solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 0.3125rem 0 var(--magenta);
   cursor: pointer;
+}
+
+.uploadInput::file-selector-button:hover {
+  filter: brightness(1.1);
+}
+
+.uploadInput::file-selector-button:active {
+  transform: translateY(0.25rem);
+  box-shadow: 0 0.0625rem 0 var(--magenta);
 }
 
 .uploadSelection {
@@ -88,27 +101,31 @@
 
 .uploadButton {
   width: 100%;
-  padding: 0.8rem 1rem;
-  font: inherit;
-  font-weight: 700;
-  font-size: 1rem;
+  padding: 0.85rem 1rem;
+  font-family: var(--px);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  text-transform: uppercase;
   color: #fff;
-  background: var(--grad);
-  border: none;
-  border-radius: 999px;
+  background: var(--pink);
+  border: 0.1875rem solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 0.3125rem 0 var(--magenta);
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(194, 0, 122, 0.4);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .uploadButton:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 26px rgba(194, 0, 122, 0.5);
+  filter: brightness(1.1);
+}
+
+.uploadButton:active:not(:disabled) {
+  transform: translateY(0.25rem);
+  box-shadow: 0 0.0625rem 0 var(--magenta);
 }
 
 .uploadButton:disabled,
 .uploadInput:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 

@@ -56,9 +56,8 @@ internal static class RenaServerSetup
     {
         app.MapGet("/", () => "Hello World!");
         app.MapGet("/downloads/{languageName}", RenaServerHandlers.HandleDownloads);
-        app.Map(
-            "/game/connect/test/{playerId}",
-            async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler) => await handler.GameConnect(context, playerId)
+        app.Map("/game/connect/test/{playerId}", async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler) =>
+            await handler.GameConnect(context, playerId)
         );
         app.MapGet("/settings/features/{featureKey}", RenaServerHandlers.GetFeatureSetting);
         app.MapPut("/settings/features/{featureKey}", RenaServerHandlers.UpdateFeatureSetting);
