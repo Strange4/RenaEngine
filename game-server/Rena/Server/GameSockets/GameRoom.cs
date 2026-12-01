@@ -37,11 +37,10 @@ internal class GameRoom<G, S, A>
     public GameRoom(
         int roomSize,
         ILogger logger,
+        IReplayManager replayManager,
         IRenderableWatcher? renderableWatcher = null,
         int turnTimeoutMilliseconds = 400,
-        TimeProvider? timeProvider = null,
-        IReplayManager replayManager,
-        IRenderableWatcher? renderableWatcher = null
+        TimeProvider? timeProvider = null
     )
     {
         _connections = [];
@@ -102,10 +101,7 @@ internal class GameRoom<G, S, A>
         {
             try
             {
-                string replayId = await this.ReplayManager.SaveReplayAsync(
-                    broadcaster.GetHistory(),
-                    CancellationToken.None
-                );
+                string replayId = await this.ReplayManager.SaveReplayAsync(broadcaster.GetHistory(), CancellationToken.None);
                 this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
             }
             catch (Exception ex)
@@ -131,22 +127,14 @@ internal class GameRoom<G, S, A>
             return false;
         }
 
-        this._logger.LogWarning(
-            "Player {Id} has disconnected (WebSocket state: {State})",
-            playerId,
-            connection.State
-        );
+        this._logger.LogWarning("Player {Id} has disconnected (WebSocket state: {State})", playerId, connection.State);
         this.RemovePlayer(playerId);
         return true;
     }
 
-    private async Task<Dictionary<string, A>> SendAndWaitForResult(
-        Dictionary<string, S> playerToState
-    )
+    private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
     {
-        Dictionary<string, S> pendingStates = playerToState
-            .Where(player => _connections.ContainsKey(player.Key))
-            .ToDictionary();
+        Dictionary<string, S> pendingStates = playerToState.Where(player => _connections.ContainsKey(player.Key)).ToDictionary();
 
         if (pendingStates.Count == 0)
         {
@@ -191,10 +179,7 @@ internal class GameRoom<G, S, A>
         Serializer.Serialize(stream, state);
         try
         {
-            using CancellationTokenSource timeout = new(
-                TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds),
-                _timeProvider
-            );
+            using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
             await SplitAndSend(stream, connection, WebSocketMessageType.Binary, timeout.Token);
         }
         catch (OperationCanceledException exception)
@@ -224,14 +209,8 @@ internal class GameRoom<G, S, A>
         {
             while (!done)
             {
-                using CancellationTokenSource timeout = new(
-                    TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds),
-                    _timeProvider
-                );
-                WebSocketReceiveResult result = await connection.ReceiveAsync(
-                    buffer,
-                    timeout.Token
-                );
+                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
+                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
                     this._logger.LogWarning("Player {Id} closed the WebSocket connection", id);
@@ -282,12 +261,7 @@ internal class GameRoom<G, S, A>
             bool isLastMessage = i == numMessages - 1;
 
             int currentIndex = messageSize * i;
-            await websocket.SendAsync(
-                segment.Slice(currentIndex, Math.Min(segment.Count - currentIndex, messageSize)),
-                type,
-                isLastMessage,
-                token
-            );
+            await websocket.SendAsync(segment.Slice(currentIndex, Math.Min(segment.Count - currentIndex, messageSize)), type, isLastMessage, token);
         }
     }
 }

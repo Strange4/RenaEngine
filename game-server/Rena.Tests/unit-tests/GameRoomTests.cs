@@ -25,7 +25,8 @@ public class GameRoomTests
     public async Task RunRoom_NoPlayersInRoom_StopsWithoutPlayingTurn()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager);
 
         await room.RunRoom();
 
@@ -38,7 +39,8 @@ public class GameRoomTests
     public async Task RunRoom_PlayerRemovedBeforeStart_StopsWithoutPlayingTurn()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
 
@@ -61,7 +63,8 @@ public class GameRoomTests
     public async Task RunRoom_PlayerReceiveTimeout_PropagatesTimeout()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, null, 20);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager, null, 20);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -104,7 +107,8 @@ public class GameRoomTests
     public async Task RunRoom_ClosedWebSocket_RemovesPlayerAndStopsRoom()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Closed);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -126,7 +130,8 @@ public class GameRoomTests
     public async Task RunRoom_OpenWebSocketCompletesTurnAndReturnsEndResult()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -163,7 +168,8 @@ public class GameRoomTests
     public async Task RunRoom_CloseFrameRemovesPlayerAndStopsRoom()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -189,7 +195,8 @@ public class GameRoomTests
     public async Task RunRoom_SendFailure_PropagatesWithoutRemovingPlayer()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -214,7 +221,8 @@ public class GameRoomTests
     public async Task RunRoom_NoPendingStatesSkipsActionReceive()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -236,7 +244,8 @@ public class GameRoomTests
     public async Task RunRoom_PlayerRemovedDuringSend_SkipsItsStateSend()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager);
         var firstSocket = Substitute.For<WebSocket>();
         var secondSocket = Substitute.For<WebSocket>();
         firstSocket.State.Returns(WebSocketState.Open);
@@ -290,7 +299,8 @@ public class GameRoomTests
     public async Task RunRoom_SendTimeoutIsResetForEachConnection()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, null, 20);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager, null, 20);
         var firstSocket = Substitute.For<WebSocket>();
         var secondSocket = Substitute.For<WebSocket>();
         firstSocket.State.Returns(WebSocketState.Open);
@@ -351,7 +361,8 @@ public class GameRoomTests
     public async Task RunRoom_ReceiveWebSocketException_PropagatesWithoutRemovingPlayer()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
@@ -374,7 +385,8 @@ public class GameRoomTests
     public void RoomReportsFullAndPlayerIds()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager);
         var socket = Substitute.For<WebSocket>();
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
 
@@ -391,7 +403,8 @@ public class GameRoomTests
     {
         var logger = Substitute.For<ILogger>();
         var watcher = Substitute.For<IRenderableWatcher>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, watcher);
+        var replayManager = Substitute.For<IReplayManager>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager, watcher);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
         room.AddPlayer("player-1", new(Substitute.For<WebSocket>(), channel.Writer));
         MockGame.Mock.IsGameOver().Returns(true);

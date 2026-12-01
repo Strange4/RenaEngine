@@ -330,7 +330,7 @@ public class UploadEndpointTests
 
     private static MultipartFormDataContent CreateZipForm(string entryName)
     {
-        MultipartFormDataContent formData = new();
+        MultipartFormDataContent formData = [];
         ByteArrayContent content = new(CreateZipBytes(entryName));
         content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
         formData.Add(content, "file", "TestFile.zip");

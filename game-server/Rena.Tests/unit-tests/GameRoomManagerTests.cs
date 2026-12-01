@@ -26,15 +26,7 @@ public class GameRoomManagerTests
         _mockReplayManager = Substitute.For<IReplayManager>();
         _manager = new GameRoomManager<MockGame, GameState, GameAction>(_mockMatchmaker, 2, logger);
 
-        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(
-            2,
-            logger,
-            null,
-            400,
-            TimeProvider.System,
-            _mockReplayManager,
-            null
-        );
+        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, _mockReplayManager, null, 400, TimeProvider.System);
 
         _mockMatchmaker
             .GetTestRoom(Arg.Any<string>(), Arg.Any<int>())
@@ -64,10 +56,7 @@ public class GameRoomManagerTests
         Assert.That(originalResult.Value!.TryRead(out _), Is.False);
         Assert.That(duplicateResult.IsSuccess, Is.False);
         Assert.That(duplicateResult.Exception, Is.TypeOf<ArgumentException>());
-        Assert.That(
-            duplicateResult.Exception!.Message,
-            Is.EqualTo("Player already connected. Please disconnect before trying again.")
-        );
+        Assert.That(duplicateResult.Exception!.Message, Is.EqualTo("Player already connected. Please disconnect before trying again."));
     }
 
     [Test]
@@ -98,21 +87,10 @@ public class GameRoomManagerTests
         var errorMessage = "Something bad happened";
 
         socket
-            .SendAsync(
-                Arg.Any<ArraySegment<byte>>(),
-                Arg.Any<WebSocketMessageType>(),
-                Arg.Any<bool>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Throws(
-                new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception"))
-            );
+            .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Throws(new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception")));
 
-        MockGame
-            .Mock.IsGameOver()
-            .Throws(
-                new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception"))
-            );
+        MockGame.Mock.IsGameOver().Throws(new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception")));
 
         var reader1 = (await _manager.RegisterForTest("player-1", socket)).Value!;
 
@@ -139,20 +117,10 @@ public class GameRoomManagerTests
         var errorMessage = "send failed";
 
         failedSocket
-            .SendAsync(
-                Arg.Any<ArraySegment<byte>>(),
-                Arg.Any<WebSocketMessageType>(),
-                Arg.Any<bool>(),
-                Arg.Any<CancellationToken>()
-            )
+            .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new WebSocketException(errorMessage));
         activeSocket
-            .SendAsync(
-                Arg.Any<ArraySegment<byte>>(),
-                Arg.Any<WebSocketMessageType>(),
-                Arg.Any<bool>(),
-                Arg.Any<CancellationToken>()
-            )
+            .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
         MockGame
             .Mock.GetInitial(Arg.Any<HashSet<string>>())
