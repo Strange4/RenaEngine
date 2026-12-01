@@ -3,6 +3,8 @@ using System.Net.WebSockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using ProtoBuf;
 using Rena.Server;
 
@@ -13,6 +15,8 @@ public class GameSocketTests
 {
     private WebApplication _app;
     private HttpClient _client;
+    private FakeTimeProvider _timeProvider;
+    private SignalingTimeProvider _signalingTimeProvider;
 
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
@@ -29,6 +33,9 @@ public class GameSocketTests
             }
         );
         builder.SetRenaServices<TestGame, GameState, GameAction>();
+        _timeProvider = new FakeTimeProvider();
+        _signalingTimeProvider = new SignalingTimeProvider(_timeProvider);
+        builder.Services.AddSingleton<TimeProvider>(_signalingTimeProvider);
 
         _app = builder.Build();
 
@@ -72,16 +79,59 @@ public class GameSocketTests
         return Serializer.Deserialize<GameState>(await ReceiveBytesFromSocket(socket));
     }
 
-    private static async Task<WebSocketReceiveResult> WaitForClose(WebSocket webSocket)
+    private static async Task<WebSocketReceiveResult> WaitForClose(WebSocket webSocket, CancellationToken cancellationToken = default)
     {
         var receiveBuffer = new byte[1024];
         WebSocketReceiveResult receiveResult;
         do
         {
-            receiveResult = await webSocket.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), CancellationToken.None);
+            receiveResult = await webSocket.ReceiveAsync(new ArraySegment<byte>(receiveBuffer), cancellationToken);
         } while (receiveResult.MessageType != WebSocketMessageType.Close);
 
         return receiveResult;
+    }
+
+    private sealed class SignalingTimeProvider(FakeTimeProvider inner) : TimeProvider
+    {
+        private readonly object _timerSignalLock = new();
+        private TaskCompletionSource _timerScheduled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override DateTimeOffset GetUtcNow() => inner.GetUtcNow();
+
+        public override long GetTimestamp() => inner.GetTimestamp();
+
+        public override long TimestampFrequency => inner.TimestampFrequency;
+
+        public override TimeZoneInfo LocalTimeZone => inner.LocalTimeZone;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            ITimer timer = inner.CreateTimer(callback, state, dueTime, period);
+            lock (_timerSignalLock)
+            {
+                _timerScheduled.TrySetResult();
+            }
+
+            return timer;
+        }
+
+        public void ResetTimerSignal()
+        {
+            lock (_timerSignalLock)
+            {
+                _timerScheduled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+        }
+
+        public Task WaitForTimerScheduledAsync(CancellationToken cancellationToken)
+        {
+            lock (_timerSignalLock)
+            {
+                return _timerScheduled.Task.WaitAsync(cancellationToken);
+            }
+        }
+
+        public void Advance(TimeSpan amount) => inner.Advance(amount);
     }
 
     [Test]
@@ -110,5 +160,33 @@ public class GameSocketTests
         Assert.That(result1.MessageType, Is.EqualTo(WebSocketMessageType.Close));
 
         Assert.That(webSocket1.State, Is.EqualTo(WebSocketState.CloseReceived));
+    }
+
+    [Test]
+    public async Task GameConnectEndpoint_ClosesSocketWhenPlayerActionTimesOut()
+    {
+        var playerId = "slow-player-123";
+        var socketClient = _app.GetTestServer().CreateWebSocketClient();
+        var wsUri = new Uri($"ws://localhost/game/connect/test/{playerId}");
+        var webSocket = await socketClient.ConnectAsync(wsUri, CancellationToken.None);
+
+        await ReceiveStateFromSocket(webSocket);
+
+        using var actionStream = new MemoryStream();
+        Serializer.Serialize(actionStream, new GameAction { Y = 7 });
+        byte[] actionBytes = actionStream.ToArray();
+
+        _signalingTimeProvider.ResetTimerSignal();
+        await webSocket.SendAsync(new ArraySegment<byte>(actionBytes, 0, 1), WebSocketMessageType.Binary, false, CancellationToken.None);
+
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(3));
+        await _signalingTimeProvider.WaitForTimerScheduledAsync(timeout.Token);
+        _signalingTimeProvider.Advance(TimeSpan.FromMilliseconds(500));
+
+        WebSocketReceiveResult result = await WaitForClose(webSocket, timeout.Token);
+
+        Assert.That(result.MessageType, Is.EqualTo(WebSocketMessageType.Close));
+        Assert.That(result.CloseStatus, Is.EqualTo(WebSocketCloseStatus.EndpointUnavailable));
+        Assert.That(webSocket.State, Is.EqualTo(WebSocketState.CloseReceived));
     }
 }

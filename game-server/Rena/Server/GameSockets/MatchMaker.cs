@@ -48,7 +48,12 @@ internal interface IMatchMaker<G, S, A>
     public void RemovePlayer(string playerId);
 }
 
-internal class MatchMaker<G, S, A>(IDockerService dockerService, ILogger<MatchMaker<G, S, A>> logger, IOptions<RenaOptions> serverOptions)
+internal class MatchMaker<G, S, A>(
+    IDockerService dockerService,
+    ILogger<MatchMaker<G, S, A>> logger,
+    IOptions<RenaOptions> serverOptions,
+    TimeProvider? timeProvider = null
+)
     : IMatchMaker<G, S, A>
     where G : IGame<S, A>, new()
     where S : class
@@ -74,7 +79,7 @@ internal class MatchMaker<G, S, A>(IDockerService dockerService, ILogger<MatchMa
 
         // We're in a test room. And someone might want to watch
         RenderableBroadcaster broadcaster = new();
-        room = new(numPlayers, logger, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds);
+        room = new(numPlayers, logger, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds, timeProvider ?? TimeProvider.System);
 
         bool notAddedBefore = _playerRooms.TryAdd(playerId, room);
 

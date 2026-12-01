@@ -26,6 +26,7 @@ internal class GameRoom<G, S, A>
 
     private readonly int _roomSize;
     private readonly int _turnTimeoutMilliseconds;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
     public readonly IRenderableWatcher? RenderableWatcher;
 
@@ -35,12 +36,19 @@ internal class GameRoom<G, S, A>
 
     public bool IsEmpty => _connections.IsEmpty;
 
-    public GameRoom(int roomSize, ILogger logger, IRenderableWatcher? renderableWatcher = null, int turnTimeoutMilliseconds = 400)
+    public GameRoom(
+        int roomSize,
+        ILogger logger,
+        IRenderableWatcher? renderableWatcher = null,
+        int turnTimeoutMilliseconds = 400,
+        TimeProvider? timeProvider = null
+    )
     {
         _connections = [];
         RenderableWatcher = renderableWatcher;
         _roomSize = roomSize;
         _turnTimeoutMilliseconds = turnTimeoutMilliseconds;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _logger = logger;
     }
 
@@ -51,9 +59,23 @@ internal class GameRoom<G, S, A>
 
     public Result<bool> RemovePlayer(string playerId)
     {
-        // Might add more here tbd
-        var result = _connections.TryRemove(playerId, out _);
-        return new(result);
+        return this.RemovePlayer(playerId, null);
+    }
+
+    private Result<bool> RemovePlayer(string playerId, Exception? removalReason)
+    {
+        if (!_connections.TryRemove(playerId, out Connection? connection))
+        {
+            return new(false);
+        }
+
+        // TODO Review this, shouldn't have conditional logging
+        if (removalReason is not null && !connection.Item2.TryWrite(new(removalReason)))
+        {
+            this._logger.LogWarning("Could not notify removed player {Id} about the connection failure", playerId);
+        }
+
+        return new(true);
     }
 
     public async Task RunRoom()
@@ -141,13 +163,16 @@ internal class GameRoom<G, S, A>
             // TODO (#164): break down the message in to smaller ones instead of sending it all at once
             try
             {
-                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
+                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
                 await connection.SendAsync(new ArraySegment<byte>(stream.ToArray()), WebSocketMessageType.Binary, true, timeout.Token);
             }
             catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
             {
                 this._logger.LogWarning(exception, "Player {Id} timed out or crashed while receiving game state", id);
-                this.RemovePlayer(id);
+                Exception removalReason = exception is OperationCanceledException
+                    ? new TimeoutException("Timed out while receiving game state.", exception)
+                    : exception;
+                this.RemovePlayer(id, removalReason);
             }
 
             if (this.IsEmpty)
@@ -179,7 +204,7 @@ internal class GameRoom<G, S, A>
             {
                 while (!done)
                 {
-                    using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
+                    using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
                     WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
@@ -197,7 +222,10 @@ internal class GameRoom<G, S, A>
             catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
             {
                 this._logger.LogWarning(exception, "Player {Id} timed out or crashed while sending an action", id);
-                this.RemovePlayer(id);
+                Exception removalReason = exception is OperationCanceledException
+                    ? new TimeoutException("Timed out waiting for player action.", exception)
+                    : exception;
+                this.RemovePlayer(id, removalReason);
                 continue;
             }
 
