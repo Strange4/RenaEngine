@@ -59,23 +59,7 @@ internal class GameRoom<G, S, A>
 
     public Result<bool> RemovePlayer(string playerId)
     {
-        return this.RemovePlayer(playerId, null);
-    }
-
-    private Result<bool> RemovePlayer(string playerId, Exception? removalReason)
-    {
-        if (!_connections.TryRemove(playerId, out Connection? connection))
-        {
-            return new(false);
-        }
-
-        // TODO Review this, shouldn't have conditional logging
-        if (removalReason is not null && !connection.Item2.TryWrite(new(removalReason)))
-        {
-            this._logger.LogWarning("Could not notify removed player {Id} about the connection failure", playerId);
-        }
-
-        return new(true);
+        return new(_connections.TryRemove(playerId, out _));
     }
 
     public async Task RunRoom()
@@ -186,13 +170,9 @@ internal class GameRoom<G, S, A>
             using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
             await connection.SendAsync(new ArraySegment<byte>(stream.ToArray()), WebSocketMessageType.Binary, true, timeout.Token);
         }
-        catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
+        catch (OperationCanceledException exception)
         {
-            this._logger.LogWarning(exception, "Player {Id} timed out or crashed while receiving game state", id);
-            Exception removalReason = exception is OperationCanceledException
-                ? new TimeoutException("Timed out while receiving game state.", exception)
-                : exception;
-            this.RemovePlayer(id, removalReason);
+            throw new TimeoutException("Timed out while receiving game state.", exception);
         }
     }
 
@@ -232,14 +212,9 @@ internal class GameRoom<G, S, A>
                 done = result.EndOfMessage;
             }
         }
-        catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
+        catch (OperationCanceledException exception)
         {
-            this._logger.LogWarning(exception, "Player {Id} timed out or crashed while sending an action", id);
-            Exception removalReason = exception is OperationCanceledException
-                ? new TimeoutException("Timed out waiting for player action.", exception)
-                : exception;
-            this.RemovePlayer(id, removalReason);
-            return;
+            throw new TimeoutException("Timed out waiting for player action.", exception);
         }
 
         if (!_connections.ContainsKey(id))
