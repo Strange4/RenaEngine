@@ -168,7 +168,7 @@ internal class GameRoom<G, S, A>
         }
         catch (OperationCanceledException exception)
         {
-            throw new TimeoutException("Timed out while receiving game state.", exception);
+            throw new TimeoutException("Timed out while sending game state.", exception);
         }
     }
 
