@@ -220,4 +220,63 @@ describe("CodeUploadPanel", () => {
     finishUpload?.({ ok: true });
     expect(await screen.findByText("agent.zip was uploaded successfully.")).toBeInTheDocument();
   });
+
+  it("uses the configured text and endpoint", async () => {
+    mockFetch.mockResolvedValue({ ok: true });
+    render(
+      <CodeUploadPanel
+        title="Upload test agent"
+        description="Upload an official test agent."
+        inputId="test-agent"
+        inputLabel="Test agent archive"
+        hint="ZIP files only."
+        buttonLabel="Upload test agent"
+        endpoint="/api/admin/test-agents"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Upload test agent" })).toBeInTheDocument();
+    expect(screen.getByText("Upload an official test agent.")).toBeInTheDocument();
+    expect(screen.getByText("ZIP files only.")).toBeInTheDocument();
+    const input = screen.getByLabelText("Test agent archive");
+    expect(input).toHaveAttribute("id", "test-agent-file");
+
+    fireEvent.change(input, { target: { files: [zipFile(["main.ts"])] } });
+    const button = await screen.findByRole("button", { name: "Upload test agent" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/admin/test-agents");
+  });
+
+  it("only validates the archive when there is no endpoint", async () => {
+    render(
+      <CodeUploadPanel
+        endpoint={null}
+        unavailableMessage="Uploading is not available yet."
+      />,
+    );
+
+    expect(screen.getByText("Uploading is not available yet.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Project archive"), {
+      target: { files: [zipFile(["main.ts"])] },
+    });
+
+    expect(await screen.findByText("Selected: agent.zip")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Upload submission" });
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest("form")!);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("still rejects a non-ZIP file when there is no endpoint", async () => {
+    render(<CodeUploadPanel endpoint={null} />);
+
+    fireEvent.change(screen.getByLabelText("Project archive"), {
+      target: { files: [new File(["text"], "agent.txt", { type: "text/plain" })] },
+    });
+
+    expect(await screen.findByText("Select a ZIP archive to upload")).toBeInTheDocument();
+  });
 });
