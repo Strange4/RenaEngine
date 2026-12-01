@@ -10,7 +10,7 @@ import type {TutorialStep} from "@/app/components/GuidedTutorial";
 export const REPLAY_TUTORIAL_STEPS: TutorialStep[] = [
     {
         targets: ["step-back", "step-forward"],
-        text: "Use the following control(s) to speed up or backtrack by one frame",
+        text: "Use the following control(s) to advance or backtrack by one frame",
     },
     {
         targets: ["go-to-start", "go-to-end"],
