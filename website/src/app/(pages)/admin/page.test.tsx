@@ -61,6 +61,9 @@ describe("AdminPage", () => {
     expect(screen.getByRole("heading", { name: "Live Viewer" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Participant ID" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open live viewer" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Upload test agent" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Test agent archive")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload test agent" })).toBeDisabled();
   });
 
   it("reports a token-store error without hiding unavailable feature settings", async () => {

@@ -19,7 +19,28 @@ async function responseError(response: Response): Promise<string> {
     : "Could not upload the submission. Please try again.";
 }
 
-export default function CodeUploadPanel() {
+type CodeUploadPanelProps = {
+  title?: string;
+  description?: string;
+  inputId?: string;
+  inputLabel?: string;
+  hint?: string;
+  buttonLabel?: string;
+  // Where the archive is posted. With null, the archive is only validated.
+  endpoint?: string | null;
+  unavailableMessage?: string;
+};
+
+export default function CodeUploadPanel({
+  title = "Upload submission",
+  description = "Upload your completed participant project as a ZIP archive.",
+  inputId = "submission",
+  inputLabel = "Project archive",
+  hint = "ZIP files up to 8 MiB are accepted. A new upload replaces your previous submission.",
+  buttonLabel = "Upload submission",
+  endpoint = "/api/upload",
+  unavailableMessage,
+}: CodeUploadPanelProps = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const validationId = useRef(0);
   const [file, setFile] = useState<File | null>(null);
@@ -59,12 +80,12 @@ export default function CodeUploadPanel() {
     void selectFile(event.dataTransfer.files[0] ?? null);
   }
 
-  // Posts the pending file to /api/upload and shows either the success message
+  // Posts the pending file to the endpoint and shows either the success message
   // or the error returned by the server.
   const upload = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!file) return;
+      if (!file || !endpoint) return;
 
       setUploading(true);
       setError(null);
@@ -74,7 +95,7 @@ export default function CodeUploadPanel() {
       formData.append("file", file);
 
       try {
-        const response = await fetch("/api/upload", {
+        const response = await fetch(endpoint, {
           method: "POST",
           body: formData,
         });
@@ -94,22 +115,20 @@ export default function CodeUploadPanel() {
         setUploading(false);
       }
     },
-    [file],
+    [file, endpoint],
   );
 
   return (
-    <section className={styles.card} aria-labelledby="code-upload-title">
-      <h2 className={styles.cardTitle} id="code-upload-title">
-        Upload submission
+    <section className={styles.card} aria-labelledby={`${inputId}-upload-title`}>
+      <h2 className={styles.cardTitle} id={`${inputId}-upload-title`}>
+        {title}
       </h2>
-      <p className={styles.cardSub}>
-        Upload your completed participant project as a ZIP archive.
-      </p>
+      <p className={styles.cardSub}>{description}</p>
 
       <form onSubmit={upload}>
         <label
           className={`${uploadStyles.uploadDropzone} ${dragging ? uploadStyles.uploadDropzoneActive : ""}`}
-          htmlFor="submission-file"
+          htmlFor={`${inputId}-file`}
           onDragEnter={(event) => {
             event.preventDefault();
             if (!uploading && !validating) setDragging(true);
@@ -122,16 +141,16 @@ export default function CodeUploadPanel() {
           }}
           onDrop={dropFile}
         >
-          <span className={uploadStyles.uploadLabel}>Project archive</span>
+          <span className={uploadStyles.uploadLabel}>{inputLabel}</span>
           <span className={uploadStyles.uploadDropzoneText}>
             Drop a ZIP archive here or select a file
           </span>
           <input
             className={uploadStyles.uploadInput}
             ref={inputRef}
-            id="submission-file"
+            id={`${inputId}-file`}
             name="file"
-            aria-label="Project archive"
+            aria-label={inputLabel}
             type="file"
             accept=".zip,application/zip,application/x-zip,application/x-zip-compressed"
             disabled={uploading || validating}
@@ -139,20 +158,20 @@ export default function CodeUploadPanel() {
           />
         </label>
         {file && <p className={uploadStyles.uploadSelection}>Selected: {file.name}</p>}
-        <p className={uploadStyles.uploadDescription}>
-          ZIP files up to 8 MiB are accepted. A new upload replaces your previous
-          submission.
-        </p>
+        <p className={uploadStyles.uploadDescription}>{hint}</p>
+        {!endpoint && unavailableMessage && (
+          <p className={uploadStyles.uploadDescription}>{unavailableMessage}</p>
+        )}
         <button
           className={uploadStyles.uploadButton}
           type="submit"
-          disabled={!file || uploading || validating}
+          disabled={!file || !endpoint || uploading || validating}
         >
           {validating
             ? "Validating…"
             : uploading
               ? "Uploading…"
-              : "Upload submission"}
+              : buttonLabel}
         </button>
       </form>
 
