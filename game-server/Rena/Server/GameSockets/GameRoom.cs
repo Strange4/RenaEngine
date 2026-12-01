@@ -2,9 +2,13 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Threading.Channels;
+
 using LanguageExt;
+
 using Microsoft.Extensions.Logging;
+
 using ProtoBuf;
+
 using Rena.GameEngine;
 using Rena.Server.Rendering;
 using Rena.Utility;
@@ -54,6 +58,12 @@ internal class GameRoom<G, S, A>
 
     public async Task RunRoom()
     {
+        if (this.IsEmpty)
+        {
+            this._logger.LogDebug("Room empty, didn't start game");
+            return;
+        }
+
         this._logger.LogDebug("Starting the room");
         this.IsStarted = true;
 

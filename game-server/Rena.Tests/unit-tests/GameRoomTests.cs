@@ -30,11 +30,12 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.False);
         MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
     }
 
     [Test]
-    public async Task RunRoom_RemovingOnlyPlayer_StopsRoom()
+    public async Task RunRoom_PlayerRemovedBeforeStart_StopsWithoutPlayingTurn()
     {
         var logger = Substitute.For<ILogger>();
         var room = new GameRoom<MockGame, GameState, GameAction>(1, logger);
@@ -48,24 +49,42 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.False);
+        MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        await socket
+            .DidNotReceive()
+            .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task RunRoom_PlayerReceiveTimeout_RemovesPlayerAndStopsRoom()
     {
         var logger = Substitute.For<ILogger>();
-        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, null, 400);
+        var room = new GameRoom<MockGame, GameState, GameAction>(1, logger, null, 20);
         var socket = Substitute.For<WebSocket>();
         socket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
+        CancellationToken sendToken = default;
+        CancellationToken receiveToken = default;
 
         socket
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(Task.CompletedTask);
-        socket.ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>()).ThrowsAsync(new OperationCanceledException());
+            .Returns(callInfo =>
+            {
+                sendToken = (CancellationToken)callInfo[3];
+                return Task.CompletedTask;
+            });
+        socket
+            .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>())
+            .Returns(async callInfo =>
+            {
+                receiveToken = (CancellationToken)callInfo[1];
+                await Task.Delay(Timeout.Infinite, receiveToken);
+                return new WebSocketReceiveResult(0, WebSocketMessageType.Binary, true);
+            });
 
         room.AddPlayer("player-1", new(socket, channel.Writer));
         MockGame.Mock.GetInitial(Arg.Any<HashSet<string>>()).Returns(new Dictionary<string, GameState> { ["player-1"] = new() { X = 0 } });
@@ -73,6 +92,13 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.True);
+        Assert.That(sendToken.CanBeCanceled, Is.True);
+        Assert.That(receiveToken.CanBeCanceled, Is.True);
+        Assert.That(receiveToken, Is.Not.EqualTo(sendToken));
+        Assert.That(sendToken.IsCancellationRequested, Is.False);
+        Assert.That(receiveToken.IsCancellationRequested, Is.True);
+        MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
     }
 
     [Test]
@@ -90,9 +116,11 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.True);
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
     }
 
     [Test]
@@ -154,6 +182,7 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.True);
         MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
     }
 
@@ -176,7 +205,9 @@ public class GameRoomTests
         await room.RunRoom();
 
         Assert.That(room.IsEmpty, Is.True);
+        Assert.That(room.IsStarted, Is.True);
         await socket.DidNotReceive().ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
+        MockGame.Mock.DidNotReceive().DoAction(Arg.Any<Dictionary<string, GameAction>>());
     }
 
     [Test]
@@ -198,10 +229,13 @@ public class GameRoomTests
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        await socket
+            .DidNotReceive()
+            .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task RunRoom_PlayerRemovedDuringSendSkipsNextSend()
+    public async Task RunRoom_PlayerRemovedDuringSend_SkipsItsStateSend()
     {
         var logger = Substitute.For<ILogger>();
         var room = new GameRoom<MockGame, GameState, GameAction>(2, logger);
@@ -210,6 +244,10 @@ public class GameRoomTests
         firstSocket.State.Returns(WebSocketState.Open);
         secondSocket.State.Returns(WebSocketState.Open);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(2);
+
+        using MemoryStream actionStream = new();
+        Serializer.Serialize(actionStream, new GameAction { Y = 7 });
+        byte[] actionBytes = actionStream.ToArray();
 
         firstSocket
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
@@ -220,7 +258,12 @@ public class GameRoomTests
             });
         firstSocket
             .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new WebSocketReceiveResult(0, WebSocketMessageType.Close, true)));
+            .Returns(callInfo =>
+            {
+                var buffer = (ArraySegment<byte>)callInfo[0];
+                Array.Copy(actionBytes, 0, buffer.Array!, buffer.Offset, actionBytes.Length);
+                return Task.FromResult(new WebSocketReceiveResult(actionBytes.Length, WebSocketMessageType.Binary, true));
+            });
 
         room.AddPlayer("player-1", new(firstSocket, channel.Writer));
         room.AddPlayer("player-2", new(secondSocket, channel.Writer));
@@ -233,12 +276,18 @@ public class GameRoomTests
                     ["player-2"] = new() { X = 0 },
                 }
             );
+        MockGame.Mock.DoAction(Arg.Any<Dictionary<string, GameAction>>()).Returns([]);
+        MockGame.Mock.IsGameOver().Returns(false, true);
 
         await room.RunRoom();
 
         await secondSocket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        Assert.That(room.PlayerIds, Is.EquivalentTo(["player-1"]));
+        MockGame.Mock.Received(1).DoAction(
+            Arg.Is<Dictionary<string, GameAction>>(actions => actions.Count == 1 && actions["player-1"].Y == 7)
+        );
     }
 
     [Test]
@@ -342,6 +391,9 @@ public class GameRoomTests
         var logger = Substitute.For<ILogger>();
         var watcher = Substitute.For<IRenderableWatcher>();
         var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, watcher);
+        var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
+        room.AddPlayer("player-1", new(Substitute.For<WebSocket>(), channel.Writer));
+        MockGame.Mock.IsGameOver().Returns(true);
 
         await room.RunRoom();
 
