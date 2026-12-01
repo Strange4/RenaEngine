@@ -25,7 +25,8 @@ public class MatchMakerTests
         _matchMaker = new MatchMaker<MockGame, GameState, GameAction>(
             _dockerService,
             Substitute.For<ILogger<MatchMaker<MockGame, GameState, GameAction>>>(),
-            Options.Create(new RenaOptions { ServerPort = 5000 })
+            Options.Create(new RenaOptions { ServerPort = 5000 }),
+            TimeProvider.System
         );
 
         _dockerService
