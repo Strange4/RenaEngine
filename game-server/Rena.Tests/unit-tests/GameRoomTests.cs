@@ -54,9 +54,7 @@ public class GameRoomTests
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        await socket
-            .DidNotReceive()
-            .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
+        await socket.DidNotReceive().ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -231,9 +229,7 @@ public class GameRoomTests
         await socket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        await socket
-            .DidNotReceive()
-            .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
+        await socket.DidNotReceive().ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -287,9 +283,7 @@ public class GameRoomTests
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
         Assert.That(room.PlayerIds, Is.EquivalentTo(["player-1"]));
-        MockGame.Mock.Received(1).DoAction(
-            Arg.Is<Dictionary<string, GameAction>>(actions => actions.Count == 1 && actions["player-1"].Y == 7)
-        );
+        MockGame.Mock.Received(1).DoAction(Arg.Is<Dictionary<string, GameAction>>(actions => actions.Count == 1 && actions["player-1"].Y == 7));
     }
 
     [Test]
@@ -335,11 +329,15 @@ public class GameRoomTests
 
         room.AddPlayer("player-1", new(firstSocket, channel.Writer));
         room.AddPlayer("player-2", new(secondSocket, channel.Writer));
-        MockGame.Mock.GetInitial(Arg.Any<HashSet<string>>()).Returns(new Dictionary<string, GameState>
-        {
-            ["player-1"] = new() { X = 0 },
-            ["player-2"] = new() { X = 0 },
-        });
+        MockGame
+            .Mock.GetInitial(Arg.Any<HashSet<string>>())
+            .Returns(
+                new Dictionary<string, GameState>
+                {
+                    ["player-1"] = new() { X = 0 },
+                    ["player-2"] = new() { X = 0 },
+                }
+            );
 
         await room.RunRoom();
 

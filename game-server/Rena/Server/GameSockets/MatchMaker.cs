@@ -53,8 +53,7 @@ internal class MatchMaker<G, S, A>(
     ILogger<MatchMaker<G, S, A>> logger,
     IOptions<RenaOptions> serverOptions,
     TimeProvider? timeProvider = null
-)
-    : IMatchMaker<G, S, A>
+) : IMatchMaker<G, S, A>
     where G : IGame<S, A>, new()
     where S : class
     where A : class

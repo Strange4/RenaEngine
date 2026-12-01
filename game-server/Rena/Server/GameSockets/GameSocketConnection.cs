@@ -43,11 +43,7 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
         switch (roomResult.Exception)
         {
             case TimeoutException:
-                await webSocket.CloseOutputAsync(
-                    WebSocketCloseStatus.EndpointUnavailable,
-                    roomResult.Exception.Message,
-                    CancellationToken.None
-                );
+                await webSocket.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, roomResult.Exception.Message, CancellationToken.None);
                 break;
             case ArgumentException:
                 logger.LogWarning("Player {playerId} tried to connect again while connected", playerId);

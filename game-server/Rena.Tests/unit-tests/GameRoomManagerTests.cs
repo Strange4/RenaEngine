@@ -119,11 +119,15 @@ public class GameRoomManagerTests
         activeSocket
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(Task.CompletedTask);
-        MockGame.Mock.GetInitial(Arg.Any<HashSet<string>>()).Returns(new Dictionary<string, GameState>
-        {
-            ["player-1"] = new() { X = 0 },
-            ["player-2"] = new() { X = 0 },
-        });
+        MockGame
+            .Mock.GetInitial(Arg.Any<HashSet<string>>())
+            .Returns(
+                new Dictionary<string, GameState>
+                {
+                    ["player-1"] = new() { X = 0 },
+                    ["player-2"] = new() { X = 0 },
+                }
+            );
 
         var reader1 = (await _manager.RegisterForTest("player-1", failedSocket)).Value!;
         var reader2 = (await _manager.RegisterForTest("player-2", activeSocket)).Value!;
