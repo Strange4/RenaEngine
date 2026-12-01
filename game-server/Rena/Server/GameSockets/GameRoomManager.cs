@@ -45,6 +45,8 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         }
 
         var room = getRoomResult.Value!;
+        // ??= prevents the house bot from overwriting the replayId since it joins last. This might be a bit of a hack.
+        room.ReplayId ??= $"{playerId}-test";
 
         var channel = Channel.CreateBounded<Result<bool>>(EXPECTED_NUM_MESSAGES);
         bool sucessfullyAddedPlayer = room.AddPlayer(playerId, new(socket, channel.Writer));

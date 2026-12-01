@@ -27,6 +27,7 @@ internal class GameRoom<G, S, A>
     private readonly ILogger _logger;
     public readonly IRenderableWatcher? RenderableWatcher;
     public readonly IReplayManager ReplayManager;
+    public string? ReplayId { get; set; }
 
     public bool IsStarted { get; private set; } = false;
 
@@ -101,7 +102,8 @@ internal class GameRoom<G, S, A>
         {
             try
             {
-                string replayId = await this.ReplayManager.SaveReplayAsync(broadcaster.GetHistory(), CancellationToken.None);
+                // ReplayId is null if the game was not a test game which shouldn't be possible since only registerForTest exists.
+                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), CancellationToken.None);
                 this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
             }
             catch (Exception ex)

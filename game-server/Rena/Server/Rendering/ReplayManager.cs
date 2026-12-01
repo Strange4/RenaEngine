@@ -6,7 +6,7 @@ namespace Rena.Server.Rendering;
 
 public interface IReplayManager
 {
-    Task<string> SaveReplayAsync(List<RenderableChange> frames, CancellationToken ct);
+    Task<string> SaveReplayAsync(string replayId, List<RenderableChange> frames, CancellationToken ct);
     Task<List<RenderableChange>?> GetReplayAsync(string replayId, CancellationToken ct);
 }
 
@@ -31,10 +31,9 @@ public class ReplayManager : IReplayManager
         return await JsonSerializer.DeserializeAsync<List<RenderableChange>>(fs, JsonOptions, ct);
     }
 
-    public async Task<string> SaveReplayAsync(List<RenderableChange> changes, CancellationToken ct)
+    public async Task<string> SaveReplayAsync(string replayId, List<RenderableChange> changes, CancellationToken ct)
     {
         // A replay file is generated for each completed game.
-        string replayId = Guid.NewGuid() + ".json";
         string replayPath = Path.Combine(_replayPath, replayId);
         using (FileStream fs = new(replayPath, FileMode.Create, FileAccess.Write, FileShare.None))
         {
@@ -44,4 +43,5 @@ public class ReplayManager : IReplayManager
     }
 
     //TODO: Return match history with list of replays of a particular player for spectator to view
+    //TODO: Implement strategy to limit the number of replays stored since not every replay is worth keeping. Maybe keep last X replays for each player.
 }
