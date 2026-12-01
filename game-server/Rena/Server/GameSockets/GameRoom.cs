@@ -112,8 +112,6 @@ internal class GameRoom<G, S, A>
             return [];
         }
 
-        using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
-
         foreach ((string id, S state) in pendingStates)
         {
             if (!_connections.TryGetValue(id, out Connection? connectionInfo))
@@ -133,6 +131,7 @@ internal class GameRoom<G, S, A>
             // TODO (#164): break down the message in to smaller ones instead of sending it all at once
             try
             {
+                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
                 await connection.SendAsync(new ArraySegment<byte>(stream.ToArray()), WebSocketMessageType.Binary, true, timeout.Token);
             }
             catch (Exception exception) when (exception is OperationCanceledException || exception is WebSocketException)
@@ -170,6 +169,7 @@ internal class GameRoom<G, S, A>
             {
                 while (!done)
                 {
+                    using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds));
                     WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {

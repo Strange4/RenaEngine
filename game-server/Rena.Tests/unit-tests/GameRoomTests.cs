@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
@@ -238,6 +239,63 @@ public class GameRoomTests
         await secondSocket
             .DidNotReceive()
             .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task RunRoom_SendTimeoutIsResetForEachConnection()
+    {
+        var logger = Substitute.For<ILogger>();
+        var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, null, 20);
+        var firstSocket = Substitute.For<WebSocket>();
+        var secondSocket = Substitute.For<WebSocket>();
+        firstSocket.State.Returns(WebSocketState.Open);
+        secondSocket.State.Returns(WebSocketState.Open);
+        var channel = Channel.CreateBounded<Utility.Result<bool>>(2);
+        var sendTokenStates = new ConcurrentBag<bool>();
+        var receiveTokenStates = new ConcurrentBag<bool>();
+        var sendCount = 0;
+        var receiveCount = 0;
+
+        foreach (var socket in new[] { firstSocket, secondSocket })
+        {
+            socket
+                .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(async callInfo =>
+                {
+                    sendTokenStates.Add(((CancellationToken)callInfo[3]).IsCancellationRequested);
+                    if (Interlocked.Increment(ref sendCount) == 1)
+                    {
+                        await Task.Delay(100);
+                    }
+                });
+            socket
+                .ReceiveAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<CancellationToken>())
+                .Returns(async callInfo =>
+                {
+                    receiveTokenStates.Add(((CancellationToken)callInfo[1]).IsCancellationRequested);
+                    if (Interlocked.Increment(ref receiveCount) == 1)
+                    {
+                        await Task.Delay(100);
+                    }
+
+                    return new WebSocketReceiveResult(0, WebSocketMessageType.Close, true);
+                });
+        }
+
+        room.AddPlayer("player-1", new(firstSocket, channel.Writer));
+        room.AddPlayer("player-2", new(secondSocket, channel.Writer));
+        MockGame.Mock.GetInitial(Arg.Any<HashSet<string>>()).Returns(new Dictionary<string, GameState>
+        {
+            ["player-1"] = new() { X = 0 },
+            ["player-2"] = new() { X = 0 },
+        });
+
+        await room.RunRoom();
+
+        Assert.That(sendTokenStates, Has.Count.EqualTo(2));
+        Assert.That(sendTokenStates, Has.All.False);
+        Assert.That(receiveTokenStates, Has.Count.EqualTo(2));
+        Assert.That(receiveTokenStates, Has.All.False);
     }
 
     [Test]
