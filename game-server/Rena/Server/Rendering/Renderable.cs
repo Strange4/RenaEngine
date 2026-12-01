@@ -30,10 +30,10 @@ public class GameRenderable
     public int? Rotation { get; init; } // 0, 90, 180, 270. Clockwise. Around the position tile
 
     [JsonPropertyName("type")]
-    public required RenderableType Type { get; init; } // (bottom, this is the game texture), objectContainer (middle), decorationContainer (top)
+    public required RenderableType Type { get; init; } // what the renderable is (map, object, decoration). It does not decide the draw order, the layer does
 
     [JsonPropertyName("layer")]
-    public required int Layer { get; init; } //zIndex for the Z Algorithm drawing the layers (graphics)
+    public required int Layer { get; init; } //zIndex deciding the draw order of all renderables, whatever their type: higher layers draw on top
 
     public override bool Equals(object? obj)
     {

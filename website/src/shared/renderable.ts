@@ -7,10 +7,11 @@
 
 
 /*
-LAYER types
-our app.stage will  have mapContainer (bottom, this is the game texture), objectContainer (middle), decorationContainer (top)
-It will draw each plan using the Painter's Algorithm (could also be the Z-Algo--- more efficient)
-i.e. Objects appear on top of any other layers
+Renderable types
+Describes what a renderable is (the map/game texture, a game object, a decoration).
+The type does NOT decide the draw order: every renderable is drawn in a single container,
+ordered by its layer (zIndex). Renderables on the same layer are drawn in the order they
+were added (Painter's Algorithm), so a later one appears on top.
 */
 export enum RenderableType{
     MAP="MAP",
@@ -27,7 +28,7 @@ export interface GameRenderable{
     size:[number, number]; //how big the object is tile-wise [width, height]
     rotation?: number; //in degrees, clockwise, 0, 90, 180, 270 clockwise around the 'position' tile
     type:RenderableType; 
-    layer:number; //zIndex within its type's container only: the type decides the draw order (MAP < OBJECT < DECORATION), so a DECORATION always draws above an OBJECT whatever their layers
+    layer:number; //zIndex deciding the draw order of all renderables, whatever their type: higher layers draw on top
     removed?: boolean; //optional, might need this for games like Battleship where elements get removed
 }
 
