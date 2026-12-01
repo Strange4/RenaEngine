@@ -24,8 +24,7 @@ internal class EmbeddedFileIO
     public static async Task WriteEmbededFile(string directory, string namespacedSourceDirectory, string sourceFileName)
     {
         var assembly = Assembly.GetExecutingAssembly();
-        using Stream? stream =
-            assembly.GetManifestResourceStream("Rena." + namespacedSourceDirectory + "." + sourceFileName)
+        using Stream? stream = assembly.GetManifestResourceStream("Rena." + namespacedSourceDirectory + "." + sourceFileName)
             ?? throw new ArgumentNullException(nameof(sourceFileName), $"Couldn't read the embedded file {sourceFileName}");
 
         StreamReader reader = new(stream);

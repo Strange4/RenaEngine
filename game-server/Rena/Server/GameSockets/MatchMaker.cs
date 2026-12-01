@@ -35,7 +35,12 @@ internal interface IMatchMaker<G, S, A>
     /// <param name="codeZipPath">The path to the zip file containing the host's bot code</param>
     /// <param name="dockerFilePath">The path to the dockerfile to create the host's bot image</param>
     /// <param name="language">The language that the bot is written in</param>
-    public Task BuildHostBotImage(string imageId, string codeZipPath, string dockerFilePath, string language);
+    public Task BuildHostBotImage(
+        string imageId,
+        string codeZipPath,
+        string dockerFilePath,
+        string language
+    );
 
     /// <summary>
     /// Removes the player from the matchmaker so they can no longer connect to a game
@@ -52,6 +57,7 @@ internal class MatchMaker<G, S, A>(
     IDockerService dockerService,
     ILogger<MatchMaker<G, S, A>> logger,
     IOptions<RenaOptions> serverOptions,
+    TimeProvider? timeProvider = null,
     IReplayManager replayManager
 ) : IMatchMaker<G, S, A>
     where G : IGame<S, A>, new()
@@ -78,7 +84,15 @@ internal class MatchMaker<G, S, A>(
 
         // We're in a test room. And someone might want to watch
         RenderableBroadcaster broadcaster = new();
-        room = new(numPlayers, logger, replayManager, broadcaster);
+        room = new(
+            numPlayers,
+            logger,
+            broadcaster,
+            serverOptions.Value.TurnTimeoutMilliseconds,
+            timeProvider ?? TimeProvider.System,
+            replayManager,
+            broadcaster
+        );
 
         bool notAddedBefore = _playerRooms.TryAdd(playerId, room);
 
@@ -104,9 +118,17 @@ internal class MatchMaker<G, S, A>(
                     // Alternatively setup the parameters to connect to the docker network made by the compose
                     // (but then you lose local testing) so it would need to be configured based on where it is running
                     int serverPort = serverOptions.Value.ServerPort;
-                    Dictionary<string, string> envVars = new() { ["URL"] = $"http://host.docker.internal:{serverPort}/game/connect/test/{botId}" };
+                    Dictionary<string, string> envVars = new()
+                    {
+                        ["URL"] =
+                            $"http://host.docker.internal:{serverPort}/game/connect/test/{botId}",
+                    };
                     logger.LogInformation("Starting up host bot {botId}", botId);
-                    Result<Unit> result = await dockerService.CreateAndStartContainerWithIdAsync(botId, _hostBotImageId!, envVars);
+                    Result<Unit> result = await dockerService.CreateAndStartContainerWithIdAsync(
+                        botId,
+                        _hostBotImageId!,
+                        envVars
+                    );
                     // TODO #164 add graceful retry or let caller know it failed
                     if (!result.IsSuccess)
                     {
@@ -123,10 +145,20 @@ internal class MatchMaker<G, S, A>(
         return new(room);
     }
 
-    public async Task BuildHostBotImage(string imageId, string codeZipPath, string dockerFilePath, string language)
+    public async Task BuildHostBotImage(
+        string imageId,
+        string codeZipPath,
+        string dockerFilePath,
+        string language
+    )
     {
         // TODO #164 Add error handling maybe?
-        Result<string> result = await dockerService.CreateOrReplaceImageAsync(imageId, codeZipPath, dockerFilePath, language);
+        Result<string> result = await dockerService.CreateOrReplaceImageAsync(
+            imageId,
+            codeZipPath,
+            dockerFilePath,
+            language
+        );
         _hostBotImageId = result.IsSuccess ? result.Value : throw result.Exception!;
     }
 

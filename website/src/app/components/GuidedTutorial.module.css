@@ -1,0 +1,150 @@
+.GuidedTutorial {
+  --tutorial-card-background: #35383b;
+  --tutorial-accent: #bc0a6e;
+  --tutorial-accent-hover: #d81b84;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* The dark layer. The SVG mask in GuidedTour.tsx cuts the holes around the highlights */
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shade {
+  fill: rgba(0, 0, 0, 0.8);
+}
+
+/* The box drawn around each highlighted control.
+   left/top/width/height are set by GuidedTour.tsx from the control's position */
+.highlight {
+  position: fixed;
+  border: 2px solid var(--tutorial-accent);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  /* follows the control smoothly when the window is resized or the step changes */
+  transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s;
+}
+
+.card {
+  position: fixed;
+  box-sizing: border-box;
+  padding: 1.5rem 1.75rem;
+  border-radius: 24px;
+  background: var(--tutorial-card-background);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.intro {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(600px, calc(100vw - 16px));
+  padding: 2.5rem 2.75rem;
+  text-align: center;
+}
+
+.intro .title{font-size: 1rem;}
+.intro .description{margin-bottom: 1.75rem; font-size:1.75rem;}
+.intro .button{padding:0.75rem 1.75rem; font-size: 1.1rem;}
+
+
+.title {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cfd2d6;
+}
+
+.description {
+  margin: 0 0 1.25rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+/* Step text; the right padding keeps it away from the × button */
+.text {
+  margin: 0 1.5rem 1.25rem 0;
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.step .buttons {
+  justify-content: space-between;
+}
+
+
+.button {
+  padding: 0.5rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--tutorial-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--tutorial-accent-hover);
+}
+
+.button:focus-visible,
+.close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.progress {
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #cfd2d6;
+}
+
+/* The × in the top-right corner */
+.close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight {
+    transition: none;
+  }
+}

@@ -27,18 +27,28 @@ public class MatchMakerTests
             _dockerService,
             Substitute.For<ILogger<MatchMaker<MockGame, GameState, GameAction>>>(),
             Options.Create(new RenaOptions { ServerPort = 5000 }),
+            TimeProvider.System,
             Substitute.For<IReplayManager>()
         );
 
         _dockerService
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>())
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
             .Returns(LanguageExt.Prelude.unit);
     }
 
     private async Task BuildImage()
     {
         _dockerService
-            .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .CreateOrReplaceImageAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>()
+            )
             .Returns(new LanguageExt.Common.Result<string>(ImageId));
 
         await _matchMaker.BuildHostBotImage(ImageId, CodeZipPath, DockerfilePath, "typescript");
@@ -48,14 +58,24 @@ public class MatchMakerTests
     public async Task BuildHostBotImage_CallsDockerServiceWithCorrectArguments()
     {
         _dockerService
-            .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .CreateOrReplaceImageAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>()
+            )
             .Returns(new LanguageExt.Common.Result<string>(ImageId));
 
         await _matchMaker.BuildHostBotImage(ImageId, CodeZipPath, DockerfilePath, "typescript");
 
         await _dockerService
             .Received(1)
-            .CreateOrReplaceImageAsync(Arg.Is(ImageId), Arg.Is(CodeZipPath), Arg.Is(DockerfilePath), Arg.Is("typescript"));
+            .CreateOrReplaceImageAsync(
+                Arg.Is(ImageId),
+                Arg.Is(CodeZipPath),
+                Arg.Is(DockerfilePath),
+                Arg.Is("typescript")
+            );
     }
 
     [Test]
@@ -64,10 +84,17 @@ public class MatchMakerTests
         var exception = new Exception("Failed to build Docker image");
 
         _dockerService
-            .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .CreateOrReplaceImageAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>()
+            )
             .Returns(new LanguageExt.Common.Result<string>(exception));
 
-        Assert.ThrowsAsync<Exception>(async () => await _matchMaker.BuildHostBotImage(ImageId, CodeZipPath, DockerfilePath, "typescript"));
+        Assert.ThrowsAsync<Exception>(async () =>
+            await _matchMaker.BuildHostBotImage(ImageId, CodeZipPath, DockerfilePath, "typescript")
+        );
     }
 
     [Test]
@@ -99,7 +126,11 @@ public class MatchMakerTests
 
         await _dockerService
             .Received(1)
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            );
     }
 
     [Test]
@@ -114,7 +145,11 @@ public class MatchMakerTests
 
         await _dockerService
             .Received(2)
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            );
     }
 
     [TestCase(1, 0)]
@@ -129,7 +164,11 @@ public class MatchMakerTests
 
         await _dockerService
             .Received(expectedBotCount)
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Is(ImageId), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Is(ImageId),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            );
     }
 
     [Test]
@@ -146,7 +185,8 @@ public class MatchMakerTests
                 Arg.Is(ImageId),
                 Arg.Is<LanguageExt.Option<IDictionary<string, string>>>(env =>
                     env.IfNone(() => new Dictionary<string, string>()).ContainsKey("URL")
-                    && env.IfNone(() => new Dictionary<string, string>())["URL"].StartsWith("http://host.docker.internal:5000/game/connect/test/")
+                    && env.IfNone(() => new Dictionary<string, string>())["URL"]
+                        .StartsWith("http://host.docker.internal:5000/game/connect/test/")
                 )
             );
     }
@@ -159,7 +199,11 @@ public class MatchMakerTests
         var exception = new Exception("Failed to create container");
 
         _dockerService
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>())
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
             .Returns(Task.FromResult(new LanguageExt.Common.Result<LanguageExt.Unit>(exception)));
 
         Assert.ThrowsAsync<Exception>(async () => await _matchMaker.GetTestRoom("player-1", 2));

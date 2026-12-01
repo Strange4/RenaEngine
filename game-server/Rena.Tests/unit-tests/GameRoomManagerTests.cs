@@ -26,7 +26,15 @@ public class GameRoomManagerTests
         _mockReplayManager = Substitute.For<IReplayManager>();
         _manager = new GameRoomManager<MockGame, GameState, GameAction>(_mockMatchmaker, 2, logger);
 
-        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, _mockReplayManager, null);
+        _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(
+            2,
+            logger,
+            null,
+            400,
+            TimeProvider.System,
+            _mockReplayManager,
+            null
+        );
 
         _mockMatchmaker
             .GetTestRoom(Arg.Any<string>(), Arg.Any<int>())
@@ -56,7 +64,10 @@ public class GameRoomManagerTests
         Assert.That(originalResult.Value!.TryRead(out _), Is.False);
         Assert.That(duplicateResult.IsSuccess, Is.False);
         Assert.That(duplicateResult.Exception, Is.TypeOf<ArgumentException>());
-        Assert.That(duplicateResult.Exception!.Message, Is.EqualTo("Player already connected. Please disconnect before trying again."));
+        Assert.That(
+            duplicateResult.Exception!.Message,
+            Is.EqualTo("Player already connected. Please disconnect before trying again.")
+        );
     }
 
     [Test]
@@ -87,10 +98,21 @@ public class GameRoomManagerTests
         var errorMessage = "Something bad happened";
 
         socket
-            .SendAsync(Arg.Any<ArraySegment<byte>>(), Arg.Any<WebSocketMessageType>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Throws(new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception")));
+            .SendAsync(
+                Arg.Any<ArraySegment<byte>>(),
+                Arg.Any<WebSocketMessageType>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Throws(
+                new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception"))
+            );
 
-        MockGame.Mock.IsGameOver().Throws(new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception")));
+        MockGame
+            .Mock.IsGameOver()
+            .Throws(
+                new ArgumentOutOfRangeException(errorMessage, new Exception("inner exception"))
+            );
 
         var reader1 = (await _manager.RegisterForTest("player-1", socket)).Value!;
 
@@ -104,6 +126,55 @@ public class GameRoomManagerTests
         Assert.That(result1.Exception!.Message, Is.EqualTo(errorMessage));
         Assert.That(result2.IsSuccess, Is.False);
         Assert.That(result2.Exception, Is.TypeOf<ArgumentOutOfRangeException>());
+        Assert.That(result2.Exception!.Message, Is.EqualTo(errorMessage));
+    }
+
+    [Test]
+    public async Task Register_OnWebSocketSendError_NotifiesEveryPlayer()
+    {
+        var failedSocket = Substitute.For<WebSocket>();
+        var activeSocket = Substitute.For<WebSocket>();
+        failedSocket.State.Returns(WebSocketState.Open);
+        activeSocket.State.Returns(WebSocketState.Open);
+        var errorMessage = "send failed";
+
+        failedSocket
+            .SendAsync(
+                Arg.Any<ArraySegment<byte>>(),
+                Arg.Any<WebSocketMessageType>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .ThrowsAsync(new WebSocketException(errorMessage));
+        activeSocket
+            .SendAsync(
+                Arg.Any<ArraySegment<byte>>(),
+                Arg.Any<WebSocketMessageType>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.CompletedTask);
+        MockGame
+            .Mock.GetInitial(Arg.Any<HashSet<string>>())
+            .Returns(
+                new Dictionary<string, GameState>
+                {
+                    ["player-1"] = new() { X = 0 },
+                    ["player-2"] = new() { X = 0 },
+                }
+            );
+
+        var reader1 = (await _manager.RegisterForTest("player-1", failedSocket)).Value!;
+        var reader2 = (await _manager.RegisterForTest("player-2", activeSocket)).Value!;
+
+        var result1 = await reader1.ReadAsync();
+        var result2 = await reader2.ReadAsync();
+
+        Assert.That(result1.IsSuccess, Is.False);
+        Assert.That(result1.Exception, Is.TypeOf<WebSocketException>());
+        Assert.That(result1.Exception!.Message, Is.EqualTo(errorMessage));
+        Assert.That(result2.IsSuccess, Is.False);
+        Assert.That(result2.Exception, Is.TypeOf<WebSocketException>());
         Assert.That(result2.Exception!.Message, Is.EqualTo(errorMessage));
     }
 
