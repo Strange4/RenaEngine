@@ -1,4 +1,4 @@
-// AI contribution: No substantial AI-generated code
+// AI contribution: Below 50% AI-generated
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Threading.Channels;
