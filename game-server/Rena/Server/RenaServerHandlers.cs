@@ -144,12 +144,12 @@ internal partial class RenaServerHandlers
 
     public static async Task<IResult> HandleGetReplay(string replayId, IReplayManager replayManager, CancellationToken ct)
     {
-        var replay = await replayManager.GetReplayAsync(replayId, ct);
-        if (replay is null)
+        string? replayPath = replayManager.GetReplayPath(replayId);
+        if (replayPath is null)
         {
             return Results.NotFound($"Replay '{replayId}' not found");
         }
-        return Results.Ok(replay);
+        return Results.File(replayPath, contentType: "application/json");
     }
 
     public static IResult GetFeatureSetting(string featureKey, CompetitionSettingsState settings)

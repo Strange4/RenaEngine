@@ -7,7 +7,7 @@ namespace Rena.Server.Rendering;
 public interface IReplayManager
 {
     Task<string> SaveReplayAsync(string replayId, List<RenderableChange> frames, CancellationToken ct);
-    Task<List<RenderableChange>?> GetReplayAsync(string replayId, CancellationToken ct);
+    string? GetReplayPath(string replayId);
 }
 
 public class ReplayManager : IReplayManager
@@ -17,18 +17,17 @@ public class ReplayManager : IReplayManager
 
     public ReplayManager(IOptions<RenaOptions> renaOptions)
     {
-        _replayPath = renaOptions.Value.ReplayPath;
+        _replayPath = Path.GetFullPath(renaOptions.Value.ReplayPath);
         Directory.CreateDirectory(_replayPath);
     }
 
-    public async Task<List<RenderableChange>?> GetReplayAsync(string replayId, CancellationToken ct)
+    public string? GetReplayPath(string replayId)
     {
         // Path Combine adapts to different os path separators
         string path = Path.Combine(_replayPath, replayId + ".json");
         if (!File.Exists(path))
             return null;
-        using FileStream fs = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return await JsonSerializer.DeserializeAsync<List<RenderableChange>>(fs, JsonOptions, ct);
+        return path;
     }
 
     public async Task<string> SaveReplayAsync(string replayId, List<RenderableChange> changes, CancellationToken ct)
