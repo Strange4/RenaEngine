@@ -1,15 +1,14 @@
 // AI contribution: Below 50% AI-generated
 import { Container, Sprite } from 'pixi.js';
-import { RenderableType } from '@/shared/renderable';
 import type { GameRenderable, ViewerSetup } from '@/shared/renderable';
 import { AssetLoader } from './assetLoader';
 import {Animator, getState, setState, type AnimatedState} from './animator';
 
 export class LiveViewRenderer {
-    // Containers for different types of renderables
-    private mapContainer = new Container();
-    private objectContainer = new Container();
-    private decorationContainer = new Container();
+    // Single container holding every renderable, whatever its type.
+    // Draw order comes only from each sprite's zIndex (the renderable's layer);
+    // renderables on the same layer are drawn in the order they were added (painter's algorithm)
+    private container = new Container();
 
     // Map to keep track of sprites by their IDs
     private sprites = new Map<string, Sprite>();
@@ -21,36 +20,22 @@ export class LiveViewRenderer {
 
     //constructor can also take in an optional animator (if there is a need for an animation)
     constructor(assetLoader: AssetLoader, private viewerSetup: ViewerSetup, private animator?: Animator) {
-        this.mapContainer.label = 'map';
-        this.objectContainer.label = 'objects';
-        this.decorationContainer.label = 'decorations';
+        this.container.label = 'renderables';
 
-        // Enable sorting of children for proper layering
-        this.mapContainer.sortableChildren = true;
-        this.objectContainer.sortableChildren = true;
-        this.decorationContainer.sortableChildren = true;
+        // Sort children by zIndex so layers are drawn in the right order.
+        // The sort is stable, so equal layers keep their insertion order
+        this.container.sortableChildren = true;
 
         this.assetLoader = assetLoader;
     }
 
-    getContainer(type: RenderableType): Container {
-        switch (type) {
-            case RenderableType.MAP:
-                return this.mapContainer;
-            case RenderableType.OBJECT:
-                return this.objectContainer;
-            case RenderableType.DECORATION:
-                return this.decorationContainer;
-            default:
-                throw new Error(`Unknown renderable type: ${type}`);
-        }
+    getContainer(): Container {
+        return this.container;
     }
 
-    // Add all containers to the main stage
+    // Add the renderables container to the main stage
     addContainerToStage(stage: Container): void {
-        stage.addChild(this.mapContainer);
-        stage.addChild(this.objectContainer);
-        stage.addChild(this.decorationContainer);
+        stage.addChild(this.container);
     }
 
     // Update the viewer setup and adjust all existing sprites accordingly
@@ -107,9 +92,6 @@ export class LiveViewRenderer {
             return existingSprite;
         }
 
-        // Get the container first so an unknown type throws before any sprite is created
-        const container = this.getContainer(renderable.type);
-
         // Load the texture for the renderable's asset path
         const texture = this.assetLoader.getTexture(renderable.assetPath);
 
@@ -147,7 +129,7 @@ export class LiveViewRenderer {
         //Calling the helper for the part above^
         this.setProperties(sprite, renderable); //sets the position, size, rotation, etc
 
-        container.addChild(sprite);
+        this.container.addChild(sprite);
         this.addSprite(renderable.id, sprite);
         this.renderables.set(renderable.id, renderable);
 
@@ -218,10 +200,6 @@ export class LiveViewRenderer {
 
     async updateGameRenderable(renderable: GameRenderable, signal?: AbortSignal): Promise<Sprite | undefined> {
         
-        //each sprite is kept in one of 3 containers depending on its type--- helps control layering
-        //type changes can also be updates
-        const container = this.getContainer(renderable.type);
-
         await this.assetLoader.loadFor([renderable]); //load asset. old sprite still showing at this point
 
         //reusing same logic as from Create here--> // The viewer may have been destroyed while the asset was loading
@@ -237,11 +215,6 @@ export class LiveViewRenderer {
 
         sprite.texture = this.assetLoader.getTexture(renderable.assetPath);
 
-        //if the sprite changed its type: deco, object, obstacle the layering might get into play, 
-        if (sprite.parent !== container){
-            container.addChild(sprite);
-        }
-        
         //calling the helper function that applies all of the new changes property by property
         this.setProperties(sprite, renderable,true);//Including the Starting state to apply the updates to get to the Final animated state
         //animate = TRUE to allow an animation
