@@ -192,6 +192,28 @@ describe("CodeUploadPanel", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("blocks file selection, dropping, and form submission while disabled", async () => {
+    const { rerender } = render(<CodeUploadPanel />);
+    const input = screen.getByLabelText("Project archive");
+    const button = screen.getByRole("button", { name: "Upload submission" });
+    const dropzone = input.closest("label")!;
+
+    fireEvent.change(input, { target: { files: [zipFile(["main.ts"])] } });
+    await waitFor(() => expect(button).toBeEnabled());
+    rerender(<CodeUploadPanel disabledMessage="Submissions are paused." />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Submissions are paused.");
+    expect(input).toBeDisabled();
+    expect(button).toBeDisabled();
+    fireEvent.dragEnter(dropzone);
+    expect(dropzone.className).not.toContain("uploadDropzoneActive");
+    fireEvent.drop(dropzone, { dataTransfer: { files: [zipFile(["main.ts"], "dropped.zip")] } });
+    fireEvent.change(input, { target: { files: [zipFile(["main.ts"], "picked.zip")] } });
+    fireEvent.submit(button.closest("form")!);
+    expect(screen.queryByText(/Selected:/)).not.toBeInTheDocument();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("ignores a drop while an upload is in progress", async () => {
     let finishUpload: ((response: { ok: boolean }) => void) | undefined;
     mockFetch.mockImplementation(

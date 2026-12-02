@@ -23,12 +23,17 @@
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.uploadDropzone:hover,
-.uploadDropzone:focus-within,
+.uploadDropzone:not(.uploadDropzoneDisabled):hover,
+.uploadDropzone:not(.uploadDropzoneDisabled):focus-within,
 .uploadDropzoneActive {
   border-color: var(--pink);
   background: #fff;
   box-shadow: 0 0 0 3px var(--blush);
+}
+
+.uploadDropzoneDisabled {
+  cursor: not-allowed;
+  margin-top: 0.75rem;
 }
 
 .uploadDropzone .uploadLabel {
@@ -75,11 +80,11 @@
   cursor: pointer;
 }
 
-.uploadInput::file-selector-button:hover {
+.uploadInput:not(:disabled)::file-selector-button:hover {
   filter: brightness(1.1);
 }
 
-.uploadInput::file-selector-button:active {
+.uploadInput:not(:disabled)::file-selector-button:active {
   transform: translateY(0.25rem);
   box-shadow: 0 0.0625rem 0 var(--magenta);
 }
@@ -127,6 +132,10 @@
 .uploadInput:disabled {
   cursor: not-allowed;
   opacity: 0.65;
+}
+
+.uploadInput:disabled::file-selector-button {
+  cursor: not-allowed;
 }
 
 .uploadFeedback {
