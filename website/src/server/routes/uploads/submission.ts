@@ -2,6 +2,10 @@
 import { NextResponse } from "next/server";
 import { uploadSubmission } from "@/server/lib/game-server-uploads";
 import { getSession } from "@/server/lib/session";
+import {
+  getSubmissionBlock,
+  SUBMISSIONS_PAUSED_MESSAGE,
+} from "@/server/lib/submission-availability";
 import { isRegisteredParticipant } from "@/server/lib/user-store";
 import {
   MAX_SUBMISSION_SIZE_BYTES,
@@ -83,6 +87,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
+  const block = await getSubmissionBlock();
+  if (block) {
+    return NextResponse.json({ error: block.message }, { status: block.status });
+  }
+
   const contentLength = Number(request.headers.get("content-length"));
   if (contentLength > MAX_BODY_BYTES) {
     return NextResponse.json({ error: TOO_LARGE_ERROR }, { status: 413 });
@@ -123,6 +132,12 @@ export async function POST(request: Request) {
     );
   }
   if (!upstream.ok) {
+    if (upstream.status === 403) {
+      const body = await upstream.json().catch(() => null);
+      if (body?.code === "submissions-paused") {
+        return NextResponse.json({ error: SUBMISSIONS_PAUSED_MESSAGE }, { status: 403 });
+      }
+    }
     return NextResponse.json(
       { error: upstreamError(upstream.status) },
       { status: upstream.status },

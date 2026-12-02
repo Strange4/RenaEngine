@@ -57,6 +57,8 @@ describe("AdminPage", () => {
     expect(screen.getByRole("button", { name: "Generate token" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Test feature" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "Starter SDK downloads" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Pause code submissions" })).not.toBeChecked();
+    expect(screen.getByText("Submissions are open")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open test feature" })).toHaveAttribute("href", "/test-feature");
     expect(screen.getByRole("heading", { name: "Live Viewer" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Participant ID" })).toBeInTheDocument();
@@ -77,7 +79,7 @@ describe("AdminPage", () => {
     render(await AdminPage());
 
     expect(screen.getByText("Could not load the participant tokens.")).toBeInTheDocument();
-    expect(screen.getAllByText("Could not read the game server setting.")).toHaveLength(2);
+    expect(screen.getAllByText("Could not read the game server setting.")).toHaveLength(3);
     consoleError.mockRestore();
   });
 

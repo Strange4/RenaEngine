@@ -238,6 +238,33 @@ public class UploadEndpointTests
     }
 
     [Test]
+    public async Task Uploads_PauseBlocksNewSubmissionsAndResumeAllowsThem()
+    {
+        using HttpResponseMessage initialSetting = await _client.GetAsync("/settings/features/submissions-paused");
+        Assert.That(initialSetting.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await initialSetting.Content.ReadFromJsonAsync<TestFeatureSettingDto>())?.Enabled, Is.False);
+
+        try
+        {
+            await SetSubmissionsPaused(true);
+            using HttpRequestMessage blocked = CreateUploadRequest("PLAYER-42", CreateZipForm("main.ts"));
+            using HttpResponseMessage rejected = await _client.SendAsync(blocked);
+            Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That((await rejected.Content.ReadFromJsonAsync<UploadErrorDto>())?.Code, Is.EqualTo("submissions-paused"));
+            Assert.That(Path.Combine("./uploads", "PLAYER-42.zip"), Does.Not.Exist);
+        }
+        finally
+        {
+            await SetSubmissionsPaused(false);
+        }
+
+        using HttpRequestMessage resumed = CreateUploadRequest("PLAYER-42", CreateZipForm("main.ts"));
+        using HttpResponseMessage accepted = await _client.SendAsync(resumed);
+        Assert.That(accepted.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+        Assert.That(Path.Combine("./uploads", "PLAYER-42.zip"), Does.Exist);
+    }
+
+    [Test]
     public async Task Uploads_RefusesNonZip()
     {
         // Prepare file
@@ -311,7 +338,7 @@ public class UploadEndpointTests
             }
         );
 
-        IResult result = await RenaServerHandlers.HandleUpload("PLAYER-42", file, context.Request, options);
+        IResult result = await RenaServerHandlers.HandleUpload("PLAYER-42", file, context.Request, options, new CompetitionSettingsState(options));
 
         Assert.That(result, Is.InstanceOf<IStatusCodeHttpResult>());
         Assert.That(((IStatusCodeHttpResult)result).StatusCode, Is.EqualTo(StatusCodes.Status202Accepted));
@@ -348,6 +375,17 @@ public class UploadEndpointTests
         if (token is not null)
             request.Headers.Authorization = new("Bearer", token);
         return request;
+    }
+
+    private async Task SetSubmissionsPaused(bool enabled)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Put, "/settings/features/submissions-paused")
+        {
+            Content = JsonContent.Create(new { enabled }),
+        };
+        request.Headers.Authorization = new("Bearer", "TEST-ADMIN-TOKEN");
+        using HttpResponseMessage response = await _client.SendAsync(request);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     private static MultipartFormDataContent CreateZipForm(string entryName)
@@ -403,6 +441,8 @@ public class UploadEndpointTests
             throw new NotSupportedException();
         }
     }
+
+    private sealed record UploadErrorDto(string Code);
 }
 
 public record TestFeatureSettingDto(bool Enabled);

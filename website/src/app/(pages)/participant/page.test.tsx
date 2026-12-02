@@ -4,6 +4,7 @@ import ParticipantPage from "./page";
 
 const mockGetSession = jest.fn();
 const mockGetFeatureAccess = jest.fn();
+const mockGetFeatureSetting = jest.fn();
 
 jest.mock("@/server/lib/session", () => ({
   getSession: () => mockGetSession(),
@@ -11,6 +12,10 @@ jest.mock("@/server/lib/session", () => ({
 
 jest.mock("@/server/lib/feature-access", () => ({
   getFeatureAccess: (featureKey: string) => mockGetFeatureAccess(featureKey),
+}));
+
+jest.mock("@/server/lib/game-server-settings", () => ({
+  getFeatureSetting: (featureKey: string) => mockGetFeatureSetting(featureKey),
 }));
 
 jest.mock("next/navigation", () => ({
@@ -28,6 +33,7 @@ describe("ParticipantPage", () => {
   beforeEach(() => {
     mockGetSession.mockReset();
     mockGetFeatureAccess.mockReset();
+    mockGetFeatureSetting.mockReset().mockResolvedValue({ enabled: false });
     mockGetFeatureAccess.mockResolvedValue({
       status: "allowed",
       admin: false,
@@ -65,6 +71,23 @@ describe("ParticipantPage", () => {
       screen.getByRole("button", { name: "Log Out" }),
     ).toBeInTheDocument();
     expect(mockGetFeatureAccess).toHaveBeenCalledWith("sdk-downloads");
+    expect(mockGetFeatureSetting).toHaveBeenCalledWith("submissions-paused");
+    expect(screen.getByLabelText("Project archive")).toBeEnabled();
+  });
+
+  it.each([
+    [{ enabled: true }, "Code submissions are temporarily paused by an administrator."],
+    [null, "Could not verify submission availability. Please try again later."],
+  ])("disables uploads when the submission setting is %j", async (setting, message) => {
+    mockGetSession.mockResolvedValue({ role: "participant", participantId: 42 });
+    mockGetFeatureSetting.mockResolvedValue(setting);
+
+    render(await ParticipantPage());
+
+    expect(screen.getByText(message)).toHaveAttribute("role", "status");
+    expect(screen.getByLabelText("Project archive")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Upload submission" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download TypeScript SDK" })).toBeEnabled();
   });
 
   it("links to the signed-in participant's live viewer", async () => {

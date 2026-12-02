@@ -53,3 +53,36 @@ test("participant sees validation errors before an invalid file is sent", async 
   await expect(page.getByRole("button", { name: "Upload submission" })).toBeDisabled();
   expect(uploadRequests).toBe(0);
 });
+
+test("admin pauses and reopens participant submissions", async ({ browser, page }) => {
+  const admin = await browser.newPage();
+  await admin.context().addCookies([
+    { name: "session_token", value: "ADMIN-playwright", url: "http://localhost:3000" },
+  ]);
+  const control = admin.getByRole("switch", { name: "Pause code submissions" });
+  const uploadPanel = page.getByRole("region", { name: "Upload submission" });
+  const banner = uploadPanel.getByRole("status");
+
+  await admin.goto("/admin");
+  await expect(control).toBeEnabled();
+  await expect(control).not.toBeChecked();
+
+  try {
+    await control.click();
+    await expect(control).toBeChecked();
+    await page.goto("/participant");
+    await expect(banner).toHaveText("Code submissions are temporarily paused by an administrator.");
+    await expect(uploadPanel.getByLabel("Project archive")).toBeDisabled();
+    await expect(uploadPanel.getByRole("button", { name: "Upload submission" })).toBeDisabled();
+  } finally {
+    if (await control.isChecked()) {
+      await control.click();
+      await expect(control).not.toBeChecked();
+    }
+    await admin.close();
+  }
+
+  await page.reload();
+  await expect(uploadPanel.getByLabel("Project archive")).toBeEnabled();
+  await expect(banner).toHaveCount(0);
+});

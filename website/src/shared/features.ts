@@ -3,6 +3,8 @@ export type FeatureDefinition = {
   key: string;
   label: string;
   path?: string;
+  enabledStatus?: string;
+  disabledStatus?: string;
 };
 
 export const TEST_FEATURE = {
@@ -17,7 +19,19 @@ export const SDK_DOWNLOADS_FEATURE = {
   path: undefined,
 } as const satisfies FeatureDefinition;
 
-export const FEATURES = [TEST_FEATURE, SDK_DOWNLOADS_FEATURE] as const;
+export const SUBMISSIONS_PAUSED_FEATURE = {
+  key: "submissions-paused",
+  label: "Pause code submissions",
+  path: undefined,
+  enabledStatus: "Submissions are paused",
+  disabledStatus: "Submissions are open",
+} as const satisfies FeatureDefinition;
+
+export const FEATURES = [
+  TEST_FEATURE,
+  SDK_DOWNLOADS_FEATURE,
+  SUBMISSIONS_PAUSED_FEATURE,
+] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];
 

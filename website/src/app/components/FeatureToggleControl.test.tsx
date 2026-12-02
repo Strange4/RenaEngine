@@ -1,7 +1,7 @@
 /* AI contribution: 50% or more AI-generated - used for proper test coverage */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import FeatureToggleControl from "./FeatureToggleControl";
-import { TEST_FEATURE } from "@/shared/features";
+import { SUBMISSIONS_PAUSED_FEATURE, TEST_FEATURE } from "@/shared/features";
 
 const mockFetch = jest.fn();
 
@@ -11,6 +11,33 @@ beforeEach(() => {
 });
 
 describe("FeatureToggleControl", () => {
+  it("pauses and reopens submissions through the shared settings endpoint", async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: false }) });
+    render(<FeatureToggleControl feature={SUBMISSIONS_PAUSED_FEATURE} initialEnabled={false} />);
+    const control = screen.getByRole("switch", { name: "Pause code submissions" });
+
+    expect(screen.getByRole("status")).toHaveTextContent("Submissions are open");
+    fireEvent.click(control);
+    await waitFor(() => expect(control).toBeChecked());
+    expect(screen.getByRole("status")).toHaveTextContent("Submissions are paused");
+    expect(mockFetch).toHaveBeenNthCalledWith(1, "/api/settings/features/submissions-paused", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: true }),
+    });
+
+    fireEvent.click(control);
+    await waitFor(() => expect(control).not.toBeChecked());
+    expect(screen.getByRole("status")).toHaveTextContent("Submissions are open");
+    expect(mockFetch).toHaveBeenNthCalledWith(2, "/api/settings/features/submissions-paused", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: false }),
+    });
+  });
+
   it("shows the current setting", () => {
     render(
       <FeatureToggleControl feature={TEST_FEATURE} initialEnabled={false} />,

@@ -29,6 +29,7 @@ type CodeUploadPanelProps = {
   // Where the archive is posted. With null, the archive is only validated.
   endpoint?: string | null;
   unavailableMessage?: string;
+  disabledMessage?: string;
 };
 
 export default function CodeUploadPanel({
@@ -40,6 +41,7 @@ export default function CodeUploadPanel({
   buttonLabel = "Upload submission",
   endpoint = "/api/upload",
   unavailableMessage,
+  disabledMessage,
 }: CodeUploadPanelProps = {}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const validationId = useRef(0);
@@ -49,10 +51,13 @@ export default function CodeUploadPanel({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const disabled = disabledMessage !== undefined;
+  const inputDisabled = disabled || uploading || validating;
 
   // Validates the chosen file and keeps it as the pending upload, or shows the
   // validation error. Results from superseded selections are ignored.
   const selectFile = useCallback(async (selected: File | null) => {
+    if (disabled) return;
     const currentValidation = ++validationId.current;
     setFile(null);
     setError(null);
@@ -70,13 +75,13 @@ export default function CodeUploadPanel({
       return;
     }
     setFile(selected);
-  }, []);
+  }, [disabled]);
 
   // Handles a file dropped on the dropzone by validating it like a picked file.
   function dropFile(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setDragging(false);
-    if (uploading || validating) return;
+    if (inputDisabled) return;
     void selectFile(event.dataTransfer.files[0] ?? null);
   }
 
@@ -85,7 +90,7 @@ export default function CodeUploadPanel({
   const upload = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!file || !endpoint) return;
+      if (inputDisabled || !file || !endpoint) return;
 
       setUploading(true);
       setError(null);
@@ -115,7 +120,7 @@ export default function CodeUploadPanel({
         setUploading(false);
       }
     },
-    [file, endpoint],
+    [file, endpoint, inputDisabled],
   );
 
   return (
@@ -124,14 +129,22 @@ export default function CodeUploadPanel({
         {title}
       </h2>
       <p className={styles.cardSub}>{description}</p>
+      {disabled && (
+        <p id={`${inputId}-upload-status`} className={styles.unavailable} role="status">
+          {disabledMessage}
+        </p>
+      )}
 
-      <form onSubmit={upload}>
+      <form
+        onSubmit={upload}
+        aria-describedby={disabled ? `${inputId}-upload-status` : undefined}
+      >
         <label
-          className={`${uploadStyles.uploadDropzone} ${dragging ? uploadStyles.uploadDropzoneActive : ""}`}
+          className={`${uploadStyles.uploadDropzone} ${disabled ? uploadStyles.uploadDropzoneDisabled : dragging ? uploadStyles.uploadDropzoneActive : ""}`}
           htmlFor={`${inputId}-file`}
           onDragEnter={(event) => {
             event.preventDefault();
-            if (!uploading && !validating) setDragging(true);
+            if (!inputDisabled) setDragging(true);
           }}
           onDragOver={(event) => event.preventDefault()}
           onDragLeave={(event) => {
@@ -142,9 +155,11 @@ export default function CodeUploadPanel({
           onDrop={dropFile}
         >
           <span className={uploadStyles.uploadLabel}>{inputLabel}</span>
-          <span className={uploadStyles.uploadDropzoneText}>
-            Drop a ZIP archive here or select a file
-          </span>
+          {!disabled && (
+            <span className={uploadStyles.uploadDropzoneText}>
+              Drop a ZIP archive here or select a file
+            </span>
+          )}
           <input
             className={uploadStyles.uploadInput}
             ref={inputRef}
@@ -153,11 +168,11 @@ export default function CodeUploadPanel({
             aria-label={inputLabel}
             type="file"
             accept=".zip,application/zip,application/x-zip,application/x-zip-compressed"
-            disabled={uploading || validating}
+            disabled={inputDisabled}
             onChange={(event) => void selectFile(event.target.files?.[0] ?? null)}
           />
         </label>
-        {file && <p className={uploadStyles.uploadSelection}>Selected: {file.name}</p>}
+        {!disabled && file && <p className={uploadStyles.uploadSelection}>Selected: {file.name}</p>}
         <p className={uploadStyles.uploadDescription}>{hint}</p>
         {!endpoint && unavailableMessage && (
           <p className={uploadStyles.uploadDescription}>{unavailableMessage}</p>
@@ -165,7 +180,7 @@ export default function CodeUploadPanel({
         <button
           className={uploadStyles.uploadButton}
           type="submit"
-          disabled={!file || !endpoint || uploading || validating}
+          disabled={inputDisabled || !file || !endpoint}
         >
           {validating
             ? "Validating…"

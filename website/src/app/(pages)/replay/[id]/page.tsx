@@ -5,7 +5,7 @@ export default async function ReplayPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
 
   return (
-    <div className="live-viewer">
+    <div className="live-viewer live-viewer-page">
       <header className="scoreboard">
         <h1>Scoreboard</h1>
         <span>Game #{id}</span>

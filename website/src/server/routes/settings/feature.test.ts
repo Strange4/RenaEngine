@@ -6,6 +6,8 @@ import { PUT } from "./feature";
 
 const mockGetSession = jest.fn();
 const mockUpdateFeatureSetting = jest.fn();
+const adminToken = "ADMIN-secret";
+const originalAdminToken = process.env.ADMIN_TOKEN;
 
 jest.mock("@/server/lib/session", () => ({
   getSession: () => mockGetSession(),
@@ -30,6 +32,12 @@ function putSetting(body: unknown, featureKey = "test-feature") {
 beforeEach(() => {
   mockGetSession.mockReset();
   mockUpdateFeatureSetting.mockReset();
+  process.env.ADMIN_TOKEN = adminToken;
+});
+
+afterEach(() => {
+  if (originalAdminToken === undefined) delete process.env.ADMIN_TOKEN;
+  else process.env.ADMIN_TOKEN = originalAdminToken;
 });
 
 describe("PUT /api/settings/features/[featureKey]", () => {
@@ -64,6 +72,25 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 
+  it.each(["ADMIN-fake", "ADMIN-forged"])("rejects an unverified admin session (%s)", async (token) => {
+    mockGetSession.mockResolvedValue({ role: "admin", token });
+
+    const response = await putSetting({ enabled: true }, "submissions-paused");
+
+    expect(response.status).toBe(403);
+    expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
+  });
+
+  it("blocks updates when no admin credential is configured", async () => {
+    mockGetSession.mockResolvedValue({ role: "admin", token: adminToken });
+    delete process.env.ADMIN_TOKEN;
+
+    const response = await putSetting({ enabled: true }, "submissions-paused");
+
+    expect(response.status).toBe(502);
+    expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
+  });
+
   it("validates the request body", async () => {
     mockGetSession.mockResolvedValue({ role: "admin", token: "ADMIN-secret" });
 
@@ -73,15 +100,15 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 
-  it("allows an admin to update a registered feature", async () => {
+  it.each(["test-feature", "submissions-paused"])("allows an admin to update %s", async (featureKey) => {
     mockGetSession.mockResolvedValue({ role: "admin", token: "ADMIN-secret" });
     mockUpdateFeatureSetting.mockResolvedValue({ enabled: true });
 
-    const response = await putSetting({ enabled: true });
+    const response = await putSetting({ enabled: true }, featureKey);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ enabled: true });
-    expect(mockUpdateFeatureSetting).toHaveBeenCalledWith("test-feature", true);
+    expect(mockUpdateFeatureSetting).toHaveBeenCalledWith(featureKey, true);
   });
 
   it("reports an unavailable game server", async () => {

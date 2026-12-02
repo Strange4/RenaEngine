@@ -19,6 +19,11 @@ export default function FeatureToggleControl({
   const [error, setError] = useState<string | null>(
     initialEnabled === null ? "Could not read the game server setting." : null,
   );
+  const status = !available
+    ? "Participant access: Unavailable"
+    : enabled
+      ? (feature.enabledStatus ?? "Participant access: Enabled")
+      : (feature.disabledStatus ?? "Participant access: Disabled");
 
   async function toggleFeature() {
     const requestedValue = !enabled;
@@ -48,7 +53,7 @@ export default function FeatureToggleControl({
       <div>
         <h3 id={`${feature.key}-setting`}>{feature.label}</h3>
         <p role="status">
-          Participant access: {available ? (enabled ? "Enabled" : "Disabled") : "Unavailable"}
+          {status}
           {saving && " (Saving...)"}
         </p>
         {error && <p className={styles.error} role="alert">{error}</p>}

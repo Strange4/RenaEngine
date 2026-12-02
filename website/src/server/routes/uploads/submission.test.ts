@@ -6,6 +6,7 @@ import { POST } from "./submission";
 import { zipFile } from "@/test-utils/zip";
 
 const mockGetSession = jest.fn();
+const mockGetFeatureSetting = jest.fn();
 const mockIsRegisteredParticipant = jest.fn();
 const mockUploadSubmission = jest.fn();
 
@@ -13,6 +14,10 @@ const registeredToken = "PARTICIPANT-42-secret";
 
 jest.mock("@/server/lib/session", () => ({
   getSession: () => mockGetSession(),
+}));
+
+jest.mock("@/server/lib/game-server-settings", () => ({
+  getFeatureSetting: (featureKey: string) => mockGetFeatureSetting(featureKey),
 }));
 
 jest.mock("@/server/lib/user-store", () => ({
@@ -36,6 +41,7 @@ function uploadRequest(file?: File): Request {
 
 beforeEach(() => {
   mockGetSession.mockReset();
+  mockGetFeatureSetting.mockReset().mockResolvedValue({ enabled: false });
   mockIsRegisteredParticipant.mockReset();
   mockIsRegisteredParticipant.mockImplementation(
     (participantId: number, token: string) =>
@@ -110,6 +116,34 @@ describe("POST /api/upload", () => {
     expect(mockUploadSubmission).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [{ enabled: true }, 403, "Code submissions are temporarily paused by an administrator."],
+    [null, 503, "Could not verify submission availability. Please try again later."],
+  ])("blocks uploads before reading the body when the setting is %j", async (setting, status, error) => {
+    mockGetSession.mockResolvedValue({ role: "participant", participantId: 42, token: registeredToken });
+    mockGetFeatureSetting.mockResolvedValue(setting);
+    const request = uploadRequest(zipFile(["main.ts"]));
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error });
+    expect(mockGetFeatureSetting).toHaveBeenCalledWith("submissions-paused");
+    expect(request.bodyUsed).toBe(false);
+    expect(mockUploadSubmission).not.toHaveBeenCalled();
+  });
+
+  it("reports a pause applied after the website checked the setting", async () => {
+    mockGetSession.mockResolvedValue({ role: "participant", participantId: 42, token: registeredToken });
+    mockUploadSubmission.mockResolvedValue(Response.json({ code: "submissions-paused" }, { status: 403 }));
+
+    const response = await POST(uploadRequest(zipFile(["main.ts"])));
+
+    expect(mockUploadSubmission).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "Code submissions are temporarily paused by an administrator." });
+  });
+
   it("uploads the archive using the participant session", async () => {
     const file = zipFile(["main.ts"]);
     mockGetSession.mockResolvedValue({
@@ -172,6 +206,7 @@ describe("POST /api/upload", () => {
 
   it.each([
     [415, "Select a ZIP archive to upload"],
+    [403, "The game server could not accept the submission"],
     [
       422,
       "Invalid ZIP structure.\nExpected:\nagent.zip\n└── main.ts\nmain.ts must be at the top level, not inside src/ or another folder.",

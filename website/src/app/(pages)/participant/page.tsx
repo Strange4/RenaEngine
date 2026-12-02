@@ -8,6 +8,7 @@ import type { PastGame } from "@/app/components/PastGamesList";
 import SdkDownloadPanel from "@/app/components/SdkDownloadPanel";
 import { getFeatureAccess } from "@/server/lib/feature-access";
 import { getSession } from "@/server/lib/session";
+import { getSubmissionBlock } from "@/server/lib/submission-availability";
 import { isFeatureAllowed, SDK_DOWNLOADS_FEATURE } from "@/shared/features";
 import { isAdmin } from "@/shared/token";
 import styles from "./participant.module.css";
@@ -16,7 +17,10 @@ export default async function ParticipantPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (isAdmin(session)) redirect("/admin");
-  const sdkAccess = await getFeatureAccess(SDK_DOWNLOADS_FEATURE.key);
+  const [sdkAccess, submissionBlock] = await Promise.all([
+    getFeatureAccess(SDK_DOWNLOADS_FEATURE.key),
+    getSubmissionBlock(),
+  ]);
   const teamName = `Participant #${session.participantId}`;
 
   // TODO: Remove this dummy game when past game history is properly implemented
@@ -56,7 +60,10 @@ export default async function ParticipantPage() {
             )}
           </section>
 
-          <CodeUploadPanel />
+          <CodeUploadPanel
+            key={submissionBlock?.status ?? "open"}
+            disabledMessage={submissionBlock?.message}
+          />
 
           <section className={styles.card} aria-labelledby="live-viewer-title">
             <h2 className={styles.cardTitle} id="live-viewer-title">
