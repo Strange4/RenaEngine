@@ -6,6 +6,8 @@ import { PUT } from "./feature";
 
 const mockGetSession = jest.fn();
 const mockUpdateFeatureSetting = jest.fn();
+const adminToken = "ADMIN-secret";
+const originalAdminToken = process.env.ADMIN_TOKEN;
 
 jest.mock("@/server/lib/session", () => ({
   getSession: () => mockGetSession(),
@@ -30,6 +32,12 @@ function putSetting(body: unknown, featureKey = "test-feature") {
 beforeEach(() => {
   mockGetSession.mockReset();
   mockUpdateFeatureSetting.mockReset();
+  process.env.ADMIN_TOKEN = adminToken;
+});
+
+afterEach(() => {
+  if (originalAdminToken === undefined) delete process.env.ADMIN_TOKEN;
+  else process.env.ADMIN_TOKEN = originalAdminToken;
 });
 
 describe("PUT /api/settings/features/[featureKey]", () => {
@@ -61,6 +69,25 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     const response = await putSetting({ enabled: true }, "unknown");
 
     expect(response.status).toBe(404);
+    expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
+  });
+
+  it.each(["ADMIN-fake", "ADMIN-forged"])("rejects an unverified admin session (%s)", async (token) => {
+    mockGetSession.mockResolvedValue({ role: "admin", token });
+
+    const response = await putSetting({ enabled: true });
+
+    expect(response.status).toBe(403);
+    expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
+  });
+
+  it("blocks updates when no admin credential is configured", async () => {
+    mockGetSession.mockResolvedValue({ role: "admin", token: adminToken });
+    delete process.env.ADMIN_TOKEN;
+
+    const response = await putSetting({ enabled: true });
+
+    expect(response.status).toBe(502);
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 

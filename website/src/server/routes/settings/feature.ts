@@ -1,4 +1,5 @@
 // AI contribution: Below 50% AI-generated
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { updateFeatureSetting } from "@/server/lib/game-server-settings";
 import { getSession } from "@/server/lib/session";
@@ -11,6 +12,16 @@ export async function PUT(request: Request, featureKey: string) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
   if (!isAdmin(session)) {
+    return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  }
+  const adminToken = process.env.ADMIN_TOKEN;
+  if (!adminToken) {
+    return NextResponse.json({ error: "Could not update the game server setting" }, { status: 502 });
+  }
+  // The admin role in the session only attests to the cookie format.
+  const supplied = Buffer.from(session.token);
+  const expected = Buffer.from(adminToken);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
     return NextResponse.json({ error: "Access denied" }, { status: 403 });
   }
   if (!isFeatureKey(featureKey)) {
