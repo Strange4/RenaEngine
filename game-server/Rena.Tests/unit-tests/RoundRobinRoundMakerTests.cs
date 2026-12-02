@@ -14,13 +14,14 @@ public class RoundRobinRoundMakerTests
 
         List<Match> matches = roundMaker.GetNextRound()!;
 
-        List<List<string>> wantedPairs = [
+        List<List<string>> wantedPairs =
+        [
             ["player-1", "player-2"],
             ["player-1", "player-3"],
             ["player-1", "player-4"],
             ["player-2", "player-3"],
             ["player-2", "player-4"],
-            ["player-3", "player-4"]
+            ["player-3", "player-4"],
         ];
 
         Assert.That(matches.Select(match => match.Participants), Is.EqualTo(wantedPairs));

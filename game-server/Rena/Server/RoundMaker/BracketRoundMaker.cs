@@ -70,7 +70,7 @@ internal class BracketRoundMaker : IGameRoundMaker
             for (int i = 0; i < this._currentRoundMatches.Count; i += 2)
             {
                 List<string> participants = [.. this._results[i].Take(half).Concat(this._results[i + 1].Take(half))];
-                nextRoundMatches.Add(new Match(nextRoundStartNumber + (i/2), participants));
+                nextRoundMatches.Add(new Match(nextRoundStartNumber + (i / 2), participants));
             }
             this._roundStartNumber = nextRoundStartNumber;
             this._currentRoundMatches = nextRoundMatches;
