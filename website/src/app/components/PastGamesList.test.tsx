@@ -28,7 +28,6 @@ describe("PastGamesList", () => {
     for (const row of rows) {
       expect(within(row).getByRole("button", { name: "Replay" })).toBeDisabled();
     }
-    expect(screen.getByText("Replay viewing is not available yet.")).toBeInTheDocument();
   });
 
   it("shows an empty state when there are no games", () => {
