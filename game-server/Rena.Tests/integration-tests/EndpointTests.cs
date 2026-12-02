@@ -132,6 +132,28 @@ public class EndpointTests
         using HttpResponseMessage response = await _client.GetAsync("/render/replay/non-existent-replay");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
+
+    [Test]
+    public async Task GetReplay_ReturnsOk_WhenReplayExists()
+    {
+        string replayFolder = "./replays";
+        string testId = "testId";
+        string filePath = Path.Combine(replayFolder, $"{testId}.json");
+        Directory.CreateDirectory(replayFolder);
+        await File.WriteAllTextAsync(filePath, "[]");
+        try
+        {
+            using HttpResponseMessage response = await _client.GetAsync($"/render/replay/{testId}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+        finally
+        {
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+        }
+    }
 }
 
 [TestFixture]
