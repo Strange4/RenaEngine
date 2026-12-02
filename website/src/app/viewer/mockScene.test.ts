@@ -1,7 +1,7 @@
 // AI contribution: Below 50% AI-generated
 import fs from "fs";
 import path from "path";
-import { RenderableType, type GameRenderable } from "@/shared/renderable";
+import type { GameRenderable } from "@/shared/renderable";
 
 class MockPoint {
   x = 0;
@@ -146,18 +146,16 @@ describe("rendering the mock scene", () => {
       expect(sprite.width).toBe(r.size[0] * tile);
       expect(sprite.height).toBe(r.size[1] * tile);
       expect(sprite.zIndex).toBe(r.layer);
-      expect(sprite.parent).toBe(renderer.getContainer(r.type));
+      expect(sprite.parent).toBe(renderer.getContainer());
     }
   });
 
-  it("puts each renderable type in its own container", async () => {
+  it("puts every renderable in the same container, in scene order", async () => {
     const { renderer } = await renderMockScene();
 
-    for (const type of Object.values(RenderableType)) {
-      expect(renderer.getContainer(type).children).toHaveLength(
-        MOCK_SCENE.filter((r) => r.type === type).length,
-      );
-    }
+    expect(renderer.getContainer().children).toEqual(
+      MOCK_SCENE.map((r) => renderer.getSprite(r.id)),
+    );
   });
 
   // it("draws higher layers in front within the same container", async () => {

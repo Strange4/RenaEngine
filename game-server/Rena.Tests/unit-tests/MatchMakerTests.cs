@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Rena.Server.DockerManager;
 using Rena.Server.GameSockets;
+using Rena.Server.Rendering;
 
 namespace Rena.Tests.Unit;
 
@@ -26,6 +27,7 @@ public class MatchMakerTests
             _dockerService,
             Substitute.For<ILogger<MatchMaker<MockGame, GameState, GameAction>>>(),
             Options.Create(new RenaOptions { ServerPort = 5000 }),
+            Substitute.For<IReplayManager>(),
             TimeProvider.System
         );
 

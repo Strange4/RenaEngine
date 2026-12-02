@@ -1,4 +1,4 @@
-// AI contribution: No substantial AI-generated code
+// AI contribution: Below 50% AI-generated
 using System.Net.WebSockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -93,7 +93,7 @@ public class GameSocketTests
 
     private sealed class SignalingTimeProvider(FakeTimeProvider inner) : TimeProvider
     {
-        private readonly object _timerSignalLock = new();
+        private readonly Lock _timerSignalLock = new();
         private TaskCompletionSource _timerScheduled = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public override DateTimeOffset GetUtcNow() => inner.GetUtcNow();

@@ -142,6 +142,16 @@ internal partial class RenaServerHandlers
         }
     }
 
+    public static async Task<IResult> HandleGetReplay(string replayId, IReplayManager replayManager, CancellationToken ct)
+    {
+        string? replayPath = replayManager.GetReplayPath(replayId);
+        if (replayPath is null)
+        {
+            return Results.NotFound($"Replay '{replayId}' not found");
+        }
+        return Results.File(replayPath, contentType: "application/json");
+    }
+
     public static IResult GetFeatureSetting(string featureKey, CompetitionSettingsState settings)
     {
         return settings.TryGetFeature(featureKey, out bool enabled) ? Results.Ok(new FeatureSettingResponse(enabled)) : Results.NotFound();

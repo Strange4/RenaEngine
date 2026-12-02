@@ -37,8 +37,8 @@ function tiles(
   return result;
 }
 
-// Layers only order renderables of the same type: water (1) goes over grass (0),
-// but the cloud decoration (0) still goes over the ships (1) since decorations are drawn last
+// Layers order every renderable whatever its type: the cloud decoration (3) goes over the ships (1).
+// Renderables on the same layer are drawn in the order they're listed: water goes over grass
 const MAP: GameRenderable[] = [
   {
     // The map renderable is special: it defines the tile resolution of the game world, and is used to calculate the viewer's aspect ratio.
@@ -63,9 +63,9 @@ const OBJECTS: GameRenderable[] = [
 ];
 
 const DECORATIONS: GameRenderable[] = [
-  { id: "flag-1", position: [2, 2], assetPath: "/sprites/flag.svg", size: [1, 1], rotation: 0, type: RenderableType.DECORATION, layer: 0 },
-  { id: "flag-2", position: [17, 11], assetPath: "/sprites/flag.svg", size: [1, 1], rotation: 0, type: RenderableType.DECORATION, layer: 0 },
-  { id: "cloud", position: [12, 5], assetPath: "/sprites/cloud.svg", size: [3, 3], rotation: 0, type: RenderableType.DECORATION, layer: 0 },
+  { id: "flag-1", position: [2, 2], assetPath: "/sprites/flag.svg", size: [1, 1], rotation: 0, type: RenderableType.DECORATION, layer: 3 },
+  { id: "flag-2", position: [17, 11], assetPath: "/sprites/flag.svg", size: [1, 1], rotation: 0, type: RenderableType.DECORATION, layer: 3 },
+  { id: "cloud", position: [12, 5], assetPath: "/sprites/cloud.svg", size: [3, 3], rotation: 0, type: RenderableType.DECORATION, layer: 3 },
 ];
 
 // export const MOCK_SCENE: GameRenderable[] = [...MAP, ...OBJECTS, ...DECORATIONS];
