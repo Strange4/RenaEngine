@@ -125,6 +125,35 @@ public class EndpointTests
         request.Headers.Authorization = new("Bearer", token);
         return request;
     }
+
+    [Test]
+    public async Task GetReplay_ReturnsNotFound_WhenReplayDoesNotExist()
+    {
+        using HttpResponseMessage response = await _client.GetAsync("/render/replay/non-existent-replay");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task GetReplay_ReturnsOk_WhenReplayExists()
+    {
+        string replayFolder = "./replays";
+        string testId = "testId";
+        string filePath = Path.Combine(replayFolder, $"{testId}.json");
+        Directory.CreateDirectory(replayFolder);
+        await File.WriteAllTextAsync(filePath, "[]");
+        try
+        {
+            using HttpResponseMessage response = await _client.GetAsync($"/render/replay/{testId}");
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+        finally
+        {
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+        }
+    }
 }
 
 [TestFixture]
@@ -323,7 +352,7 @@ public class UploadEndpointTests
 
     private static MultipartFormDataContent CreateZipForm(string entryName)
     {
-        MultipartFormDataContent formData = new();
+        MultipartFormDataContent formData = [];
         ByteArrayContent content = new(CreateZipBytes(entryName));
         content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
         formData.Add(content, "file", "TestFile.zip");

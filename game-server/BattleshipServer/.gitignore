@@ -1,5 +1,6 @@
 # launchSettings
 **/[Pp]roperties/launchSettings.json
+**/replays/*.json
 
 # sdk generation stuff
 sdks/

@@ -52,6 +52,7 @@ internal class MatchMaker<G, S, A>(
     IDockerService dockerService,
     ILogger<MatchMaker<G, S, A>> logger,
     IOptions<RenaOptions> serverOptions,
+    IReplayManager replayManager,
     TimeProvider? timeProvider = null
 ) : IMatchMaker<G, S, A>
     where G : IGame<S, A>, new()
@@ -78,7 +79,7 @@ internal class MatchMaker<G, S, A>(
 
         // We're in a test room. And someone might want to watch
         RenderableBroadcaster broadcaster = new();
-        room = new(numPlayers, logger, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds, timeProvider ?? TimeProvider.System);
+        room = new(numPlayers, logger, replayManager, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds, timeProvider ?? TimeProvider.System);
 
         bool notAddedBefore = _playerRooms.TryAdd(playerId, room);
 

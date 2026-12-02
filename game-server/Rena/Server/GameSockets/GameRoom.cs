@@ -1,4 +1,4 @@
-// AI contribution: No substantial AI-generated code
+// AI contribution: Below 50% AI-generated
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Threading.Channels;
@@ -26,6 +26,8 @@ internal class GameRoom<G, S, A>
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
     public readonly IRenderableWatcher? RenderableWatcher;
+    public readonly IReplayManager ReplayManager;
+    public string? ReplayId { get; set; }
 
     public bool IsStarted { get; private set; } = false;
 
@@ -36,6 +38,7 @@ internal class GameRoom<G, S, A>
     public GameRoom(
         int roomSize,
         ILogger logger,
+        IReplayManager replayManager,
         IRenderableWatcher? renderableWatcher = null,
         int turnTimeoutMilliseconds = 400,
         TimeProvider? timeProvider = null
@@ -47,6 +50,7 @@ internal class GameRoom<G, S, A>
         _turnTimeoutMilliseconds = turnTimeoutMilliseconds;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _logger = logger;
+        this.ReplayManager = replayManager;
     }
 
     public bool AddPlayer(string playerId, Connection connectionInfo)
@@ -93,6 +97,20 @@ internal class GameRoom<G, S, A>
         }
 
         this._logger.LogDebug("ended the game");
+
+        if (RenderableWatcher is RenderableBroadcaster broadcaster)
+        {
+            try
+            {
+                // ReplayId is null if the game was not a test game which shouldn't be possible since only registerForTest exists.
+                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), CancellationToken.None);
+                this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
+            }
+            catch (Exception ex)
+            {
+                this._logger.LogDebug(ex, "Failed to save replay");
+            }
+        }
 
         // Send to all the listeners that the game ended sucessfully
         foreach (var id in _connections.Keys.ToList())

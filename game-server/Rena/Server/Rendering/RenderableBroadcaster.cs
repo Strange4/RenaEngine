@@ -40,6 +40,14 @@ internal class RenderableBroadcaster : IRenderableWatcher
         }
     }
 
+    public List<RenderableChange> GetHistory()
+    {
+        lock (_lock)
+        {
+            return [.. _history];
+        }
+    }
+
     public Channel<RenderableChange> Connect()
     {
         Channel<RenderableChange> channel = Channel.CreateUnbounded<RenderableChange>();
