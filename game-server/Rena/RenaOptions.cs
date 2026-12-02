@@ -6,6 +6,7 @@ namespace Rena;
 public record class RenaOptions
 {
     public const string SectionName = "RenaOptions";
+    internal const string SubmissionsPausedFeatureKey = "submissions-paused";
 
     public int ServerPort { get; set; } = 3000;
 
@@ -24,7 +25,12 @@ public record class RenaOptions
     public string AdminToken { get; set; } = "ADMIN-change-me";
 
     public Dictionary<string, bool> Features { get; set; } =
-        new(StringComparer.OrdinalIgnoreCase) { ["test-feature"] = false, ["sdk-downloads"] = false };
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["test-feature"] = false,
+            ["sdk-downloads"] = false,
+            [SubmissionsPausedFeatureKey] = false,
+        };
 
     [Required]
     public int RoomSize { get; set; } = 2;

@@ -14,6 +14,7 @@ services:
       RenaOptions__AdminToken: ${ADMIN_TOKEN:-ADMIN-change-me}
       RenaOptions__Features__test-feature: ${TEST_FEATURE_ENABLED:-false}
       RenaOptions__Features__sdk-downloads: ${SDK_DOWNLOADS_ENABLED:-false}
+      RenaOptions__Features__submissions-paused: ${SUBMISSIONS_PAUSED:-false}
     ports:
       - "${RenaOptions__ServerPort:-5000}:${RenaOptions__ServerPort:-5000}"
     networks:

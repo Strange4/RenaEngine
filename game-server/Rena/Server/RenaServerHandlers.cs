@@ -36,7 +36,13 @@ internal partial class RenaServerHandlers
             : Results.File(zipName, contentType: "application/zip");
     }
 
-    public static async Task<IResult> HandleUpload(string playerId, IFormFile file, HttpRequest httpRequest, IOptions<RenaOptions> options)
+    public static async Task<IResult> HandleUpload(
+        string playerId,
+        IFormFile file,
+        HttpRequest httpRequest,
+        IOptions<RenaOptions> options,
+        CompetitionSettingsState settings
+    )
     {
         string authorization = httpRequest.Headers.Authorization.ToString();
         if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -91,6 +97,16 @@ internal partial class RenaServerHandlers
         catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
         {
             return Results.StatusCode(415);
+        }
+
+        // Recheck the setting where the submission is saved, after archive validation.
+        if (!settings.TryGetFeature(RenaOptions.SubmissionsPausedFeatureKey, out bool paused))
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+        if (paused)
+        {
+            return Results.Json(new { code = RenaOptions.SubmissionsPausedFeatureKey }, statusCode: StatusCodes.Status403Forbidden);
         }
 
         // Creates if not exist

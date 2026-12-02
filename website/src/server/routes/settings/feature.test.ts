@@ -75,7 +75,7 @@ describe("PUT /api/settings/features/[featureKey]", () => {
   it.each(["ADMIN-fake", "ADMIN-forged"])("rejects an unverified admin session (%s)", async (token) => {
     mockGetSession.mockResolvedValue({ role: "admin", token });
 
-    const response = await putSetting({ enabled: true });
+    const response = await putSetting({ enabled: true }, "submissions-paused");
 
     expect(response.status).toBe(403);
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     mockGetSession.mockResolvedValue({ role: "admin", token: adminToken });
     delete process.env.ADMIN_TOKEN;
 
-    const response = await putSetting({ enabled: true });
+    const response = await putSetting({ enabled: true }, "submissions-paused");
 
     expect(response.status).toBe(502);
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
@@ -100,15 +100,15 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 
-  it("allows an admin to update a registered feature", async () => {
+  it.each(["test-feature", "submissions-paused"])("allows an admin to update %s", async (featureKey) => {
     mockGetSession.mockResolvedValue({ role: "admin", token: "ADMIN-secret" });
     mockUpdateFeatureSetting.mockResolvedValue({ enabled: true });
 
-    const response = await putSetting({ enabled: true });
+    const response = await putSetting({ enabled: true }, featureKey);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ enabled: true });
-    expect(mockUpdateFeatureSetting).toHaveBeenCalledWith("test-feature", true);
+    expect(mockUpdateFeatureSetting).toHaveBeenCalledWith(featureKey, true);
   });
 
   it("reports an unavailable game server", async () => {
