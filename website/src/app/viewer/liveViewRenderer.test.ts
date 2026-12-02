@@ -112,32 +112,44 @@ function createRenderer(animator?:Animator) {
 }
 
 describe("LiveViewRenderer", () => {
-  it.each([
-    [RenderableType.MAP, "map"],
-    [RenderableType.OBJECT, "objects"],
-    [RenderableType.DECORATION, "decorations"],
-  ])("uses the %s container for a renderable", (type, label) => {
+  it.each(Object.values(RenderableType))(
+    "puts a %s renderable in the single renderables container",
+    (type) => {
+      const { renderer } = createRenderer();
+
+      const sprite = renderer.addGameRenderable(renderable({ type }));
+
+      expect(renderer.getContainer().label).toBe("renderables");
+      expect(renderer.getContainer().children).toEqual([sprite]);
+    },
+  );
+
+  it("enables layer sorting on the renderables container", () => {
     const { renderer } = createRenderer();
 
-    expect(
-      renderer.getContainer(type as RenderableType).label,
-    ).toBe(label);
+    expect(renderer.getContainer().sortableChildren).toBe(true);
   });
 
-  it("enables layer sorting for all category containers", () => {
+  it("orders renderables by their layer whatever their type", () => {
     const { renderer } = createRenderer();
 
-    expect(
-      renderer.getContainer(RenderableType.MAP).sortableChildren,
-    ).toBe(true);
+    const decoration = renderer.addGameRenderable(
+      renderable({ id: "decoration", type: RenderableType.DECORATION, layer: 0 }),
+    );
+    const map = renderer.addGameRenderable(
+      renderable({ id: "map", type: RenderableType.MAP, layer: 2 }),
+    );
+    const object = renderer.addGameRenderable(
+      renderable({ id: "object", type: RenderableType.OBJECT, layer: 1 }),
+    );
 
-    expect(
-      renderer.getContainer(RenderableType.OBJECT).sortableChildren,
-    ).toBe(true);
+    // the layer alone decides the draw order: the map is drawn above the object, above the decoration
+    expect(decoration.zIndex).toBe(0);
+    expect(object.zIndex).toBe(1);
+    expect(map.zIndex).toBe(2);
 
-    expect(
-      renderer.getContainer(RenderableType.DECORATION).sortableChildren,
-    ).toBe(true);
+    // and they all share the same container, in the order they were added
+    expect(renderer.getContainer().children).toEqual([decoration, map, object]);
   });
 
   it("creates a sprite using the renderable asset, position, size, and layer", () => {
@@ -164,7 +176,7 @@ describe("LiveViewRenderer", () => {
     expect(rotatedSprite.angle).toBe(90);
 
     expect(
-      renderer.getContainer(RenderableType.OBJECT).children,
+      renderer.getContainer().children,
     ).toContain(sprite);
   });
 
@@ -186,13 +198,10 @@ describe("LiveViewRenderer", () => {
     expect(renderer.getSprite("first")).toBeDefined();
     expect(renderer.getSprite("second")).toBeDefined();
 
-    expect(
-      renderer.getContainer(RenderableType.MAP).children,
-    ).toHaveLength(1);
-
-    expect(
-      renderer.getContainer(RenderableType.DECORATION).children,
-    ).toHaveLength(1);
+    expect(renderer.getContainer().children).toEqual([
+      renderer.getSprite("first"),
+      renderer.getSprite("second"),
+    ]);
   });
 
   it("loads scene assets before creating sprites", async () => {
@@ -239,7 +248,7 @@ describe("LiveViewRenderer", () => {
 
     expect(assetLoader.getTexture).not.toHaveBeenCalled();
     expect(renderer.getSprite(baseRenderable.id)).toBeUndefined();
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toHaveLength(0);
+    expect(renderer.getContainer().children).toHaveLength(0);
   });
 
   it("returns the existing sprite when the same ID is added again", () => {
@@ -257,22 +266,26 @@ describe("LiveViewRenderer", () => {
     expect(second).toBe(first);
 
     expect(
-      renderer.getContainer(RenderableType.OBJECT).children,
+      renderer.getContainer().children,
     ).toHaveLength(1);
 
     expect(second.position.x).toBe(80);
     expect(second.position.y).toBe(112);
   });
 
-  it("throws for an unknown type without creating a sprite", () => {
-    const { renderer, assetLoader } = createRenderer();
+  it("keeps a sprite in the same container when its type changes", async () => {
+    const { renderer } = createRenderer();
+    const sprite = renderer.addGameRenderable(baseRenderable);
+    const other = renderer.addGameRenderable(renderable({ id: "other" }));
 
-    expect(() =>
-      renderer.addGameRenderable(renderable({ type: "UNKNOWN" as RenderableType })),
-    ).toThrow("Unknown renderable type: UNKNOWN");
+    const updated = await renderer.updateGameRenderable(
+      renderable({ type: RenderableType.DECORATION, layer: 7 }),
+    );
 
-    expect(assetLoader.getTexture).not.toHaveBeenCalled();
-    expect(renderer.getSprite(baseRenderable.id)).toBeUndefined();
+    expect(updated).toBe(sprite);
+    expect(sprite.zIndex).toBe(7);
+    // not moved to another container, nor re-added to the end
+    expect(renderer.getContainer().children).toEqual([sprite, other]);
   });
 
   it("loads the asset of a new renderable before creating its sprite", async () => {
@@ -307,7 +320,7 @@ describe("LiveViewRenderer", () => {
     expect(sprite!.height).toBe(64);
     expect(sprite!.angle).toBe(180);
     expect(sprite!.zIndex).toBe(4);
-    expect(renderer.getContainer(RenderableType.DECORATION).children).toEqual([sprite]);
+    expect(renderer.getContainer().children).toEqual([sprite]);
   });
 
   it("does not create the new sprite if aborted while its asset is loading", async () => {
@@ -323,7 +336,7 @@ describe("LiveViewRenderer", () => {
     expect(sprite).toBeUndefined();
     expect(assetLoader.getTexture).not.toHaveBeenCalled();
     expect(renderer.getSprite(baseRenderable.id)).toBeUndefined();
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toHaveLength(0);
+    expect(renderer.getContainer().children).toHaveLength(0);
   });
 
   it("returns the existing sprite when creating an ID that is already shown", async () => {
@@ -333,7 +346,7 @@ describe("LiveViewRenderer", () => {
     const created = await renderer.createGameRenderable(baseRenderable);
 
     expect(created).toBe(existing);
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toHaveLength(1);
+    expect(renderer.getContainer().children).toHaveLength(1);
   });
 
   it("removes and destroys the sprite of a removed renderable", () => {
@@ -349,7 +362,7 @@ describe("LiveViewRenderer", () => {
     expect(removed.destroy).toHaveBeenCalledWith();
 
     // the other sprite should still be there
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toEqual([kept]);
+    expect(renderer.getContainer().children).toEqual([kept]);
   });
 
   it("ignores IDs that don't have a sprite", () => {
@@ -357,7 +370,7 @@ describe("LiveViewRenderer", () => {
     const sprite = renderer.addGameRenderable(baseRenderable) as unknown as MockSprite;
 
     renderer.removeGameRenderable("unknown");
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toHaveLength(1);
+    expect(renderer.getContainer().children).toHaveLength(1);
 
     // removing twice should only destroy the sprite once
     renderer.removeGameRenderable(baseRenderable.id);
@@ -377,21 +390,13 @@ describe("LiveViewRenderer", () => {
     expect(renderer.getSprite(baseRenderable.id)).toBe(second);
   });
 
-  it("adds all category containers to the stage in order", () => {
+  it("adds the single renderables container to the stage", () => {
     const { renderer } = createRenderer();
     const stage = new MockContainer();
 
     renderer.addContainerToStage(stage as unknown as Container);
 
-    expect(
-      stage.children.map((child) => {
-        if (!(child instanceof MockContainer)) {
-          throw new Error("Expected a container on the stage");
-        }
-
-        return child.label;
-      }),
-    ).toEqual(["map", "objects", "decorations"]);
+    expect(stage.children).toEqual([renderer.getContainer()]);
   });
 
   it("doesn't update a renderable that doesn't show", async() => {
@@ -400,7 +405,7 @@ describe("LiveViewRenderer", () => {
     //no update
     expect(sprite).toBeUndefined();
     expect(renderer.getSprite("somethingId")).toBeUndefined();
-    expect(renderer.getContainer(RenderableType.OBJECT).children).toHaveLength(0);
+    expect(renderer.getContainer().children).toHaveLength(0);
   });
 
   it("updates a renderable", async() => {

@@ -342,8 +342,7 @@ describe("LiveViewer", () => {
     const app = __appInstances[0];
     const stage = app.stage;
 
-    const [mapContainer, objectContainer, decorationContainer] =
-      __containerInstances.slice(1);
+    const renderablesContainer = __containerInstances[1];
 
     expect(app.init).toHaveBeenCalledWith({
       width: 800,
@@ -356,20 +355,14 @@ describe("LiveViewer", () => {
     expect(container).toContainElement(viewer);
 
     expect(AssetLoader).toHaveBeenCalledTimes(1);
-    expect(Container).toHaveBeenCalledTimes(4);
+    // the stage plus a single container for every renderable
+    expect(Container).toHaveBeenCalledTimes(2);
 
-    expect(mapContainer.label).toBe("map");
-    expect(objectContainer.label).toBe("objects");
-    expect(decorationContainer.label).toBe("decorations");
+    expect(renderablesContainer.label).toBe("renderables");
+    expect(renderablesContainer.sortableChildren).toBe(true);
 
-    expect(mapContainer.sortableChildren).toBe(true);
-    expect(objectContainer.sortableChildren).toBe(true);
-    expect(decorationContainer.sortableChildren).toBe(true);
-
-    expect(stage.addChild).toHaveBeenCalledTimes(3);
-    expect(stage.addChild).toHaveBeenNthCalledWith(1, mapContainer);
-    expect(stage.addChild).toHaveBeenNthCalledWith(2, objectContainer);
-    expect(stage.addChild).toHaveBeenNthCalledWith(3, decorationContainer);
+    expect(stage.addChild).toHaveBeenCalledTimes(1);
+    expect(stage.addChild).toHaveBeenCalledWith(renderablesContainer);
 
     expect(Sprite).toHaveBeenCalledTimes(3);
 
@@ -391,12 +384,11 @@ describe("LiveViewer", () => {
     expect(spriteTwo.width).toBe(120);
     expect(spriteTwo.height).toBe(120);
 
-    expect(objectContainer.addChild).toHaveBeenCalledTimes(2);
-    expect(objectContainer.addChild).toHaveBeenNthCalledWith(1, spriteOne);
-    expect(objectContainer.addChild).toHaveBeenNthCalledWith(2, spriteTwo);
-
-    expect(mapContainer.addChild).toHaveBeenCalledWith(__spriteInstances[0]);
-    expect(decorationContainer.addChild).not.toHaveBeenCalled();
+    // every renderable, whatever its type, goes in the same container in scene order
+    expect(renderablesContainer.addChild).toHaveBeenCalledTimes(3);
+    expect(renderablesContainer.addChild).toHaveBeenNthCalledWith(1, __spriteInstances[0]);
+    expect(renderablesContainer.addChild).toHaveBeenNthCalledWith(2, spriteOne);
+    expect(renderablesContainer.addChild).toHaveBeenNthCalledWith(3, spriteTwo);
   });
 
   it("destroys the application when unmounted", async () => {
@@ -405,7 +397,7 @@ describe("LiveViewer", () => {
     const { __appInstances } = getPixiMocks();
 
     await waitFor(() => {
-      expect(__appInstances[0].stage.addChild).toHaveBeenCalledTimes(3);
+      expect(__appInstances[0].stage.addChild).toHaveBeenCalledTimes(1);
     });
 
     unmount();
@@ -469,7 +461,7 @@ describe("LiveViewer", () => {
     const app = __appInstances[0];
 
     await waitFor(() => {
-      expect(app.stage.addChild).toHaveBeenCalledTimes(3);
+      expect(app.stage.addChild).toHaveBeenCalledTimes(1);
     });
 
     unmount();
@@ -542,8 +534,8 @@ describe("LiveViewer", () => {
     expect(created.width).toBe(40);
     expect(created.height).toBe(40);
 
-    const decorationContainer = __containerInstances[3];
-    expect(decorationContainer.addChild).toHaveBeenCalledWith(created);
+    const renderablesContainer = __containerInstances[1];
+    expect(renderablesContainer.addChild).toHaveBeenCalledWith(created);
 
     // the processor now tracks it alongside the initial scene
     expect(
@@ -631,7 +623,7 @@ describe("LiveViewer", () => {
       expect(app.init).toHaveBeenCalledTimes(1);
       expect(app.stage.addChild).not.toHaveBeenCalled();
 
-      expect(__containerInstances).toHaveLength(4);
+      expect(__containerInstances).toHaveLength(2);
     } finally {
       logSpy.mockRestore();
     }
