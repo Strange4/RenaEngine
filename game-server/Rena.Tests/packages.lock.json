@@ -458,6 +458,11 @@
           "Newtonsoft.Json": "13.0.3"
         }
       },
+      "Moserware.Skills": {
+        "type": "Transitive",
+        "resolved": "1.0.0.1",
+        "contentHash": "mileVJS6qX/9xxe10V6H98Pt1R977NzxTizjS3/RmHc9lxJSypkl4jo19p0P20wxrZmjlw3nfBqILw1vC3C9Jw=="
+      },
       "Newtonsoft.Json": {
         "type": "Transitive",
         "resolved": "13.0.3",
@@ -495,6 +500,7 @@
           "AsyncAwaitBestPractices": "[10.0.0, )",
           "Docker.DotNet": "[3.125.15, )",
           "LanguageExt.Core": "[4.4.9, )",
+          "Moserware.Skills": "[1.0.0.1, )",
           "protobuf-net": "[3.4.30, )",
           "protobuf-net.Reflection": "[3.4.30, )"
         }
