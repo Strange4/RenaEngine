@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import CodeUploadPanel from "@/app/components/CodeUploadPanel";
 import AppTopBar from "@/app/components/AppTopBar";
+import PastGamesList from "@/app/components/PastGamesList";
+import type { PastGame } from "@/app/components/PastGamesList";
 import SdkDownloadPanel from "@/app/components/SdkDownloadPanel";
 import { getFeatureAccess } from "@/server/lib/feature-access";
 import { getSession } from "@/server/lib/session";
@@ -16,6 +18,17 @@ export default async function ParticipantPage() {
   if (isAdmin(session)) redirect("/admin");
   const sdkAccess = await getFeatureAccess(SDK_DOWNLOADS_FEATURE.key);
   const teamName = `Participant #${session.participantId}`;
+
+  // TODO: Remove this dummy game when past game history is properly implemented
+  // This is just to showcase what the table looks like.
+  const dummyGames: PastGame[] = [
+    {
+      id: "dummy-1",
+      datePlayed: "2026-11-30",
+      participantOne: `Participant #${session.participantId}`,
+      participantTwo: "TestBot",
+    },
+  ];
 
   return (
     <main className={styles.page}>
@@ -72,6 +85,16 @@ export default async function ParticipantPage() {
             <Link className={styles.featureLink} href="/test-feature">
               Open test feature
             </Link>
+          </section>
+
+          <section className={styles.card} aria-labelledby="past-games-title">
+            <h2 className={styles.cardTitle} id="past-games-title">
+              Past Games
+            </h2>
+            {/* TODO: Change the card sub text when past games are available 
+            & pass games to component */}
+            <p className={styles.cardSub}>Past game history is not available yet.</p>
+            <PastGamesList games={dummyGames} />
           </section>
         </div>
       </div>
