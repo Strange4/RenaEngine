@@ -45,10 +45,6 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
             case TimeoutException:
                 await webSocket.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, roomResult.Exception.Message, cancelToken);
                 break;
-            case ArgumentException:
-                logger.LogWarning("Player {playerId} tried to connect again while connected", playerId);
-                await webSocket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, roomResult.Exception.Message, cancelToken);
-                break;
             default:
                 logger.LogError(
                     "[UnnexpectedError]: Something went wrong while {playerId} was playing a game | {error message} | {stacktrace}",
