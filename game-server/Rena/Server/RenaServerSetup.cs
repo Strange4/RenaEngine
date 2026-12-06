@@ -45,7 +45,7 @@ internal static class RenaServerSetup
         {
             var logger = sp.GetRequiredService<ILogger<GameRoomManager<G, S, A>>>();
             var matchmaker = sp.GetRequiredService<IMatchMaker<G, S, A>>();
-            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger);
+            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger, TokenSource.Token);
         });
 
         builder.Services.AddSingleton<IReplayManager, ReplayManager>();

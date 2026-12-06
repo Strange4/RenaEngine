@@ -63,7 +63,7 @@ internal class GameRoom<G, S, A>
         return new(_connections.TryRemove(playerId, out _));
     }
 
-    public async Task RunRoom()
+    public async Task RunRoom(CancellationToken cancelToken = default)
     {
         if (this.IsEmpty)
         {
@@ -83,7 +83,7 @@ internal class GameRoom<G, S, A>
         while (!game.IsGameOver() && !this.IsEmpty)
         {
             this._logger.LogDebug("playing a turn in the room");
-            Dictionary<string, A> actions = await this.SendAndWaitForResult(statesToSend);
+            Dictionary<string, A> actions = await this.SendAndWaitForResult(statesToSend, cancelToken);
 
             if (this.IsEmpty)
             {
@@ -103,7 +103,7 @@ internal class GameRoom<G, S, A>
             try
             {
                 // ReplayId is null if the game was not a test game which shouldn't be possible since only registerForTest exists.
-                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), CancellationToken.None);
+                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), cancelToken);
                 this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
             }
             catch (Exception ex)
@@ -134,7 +134,7 @@ internal class GameRoom<G, S, A>
         return true;
     }
 
-    private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
+    private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState, CancellationToken cancelToken = default)
     {
         Dictionary<string, S> pendingStates = playerToState.Where(player => _connections.ContainsKey(player.Key)).ToDictionary();
 
@@ -145,7 +145,7 @@ internal class GameRoom<G, S, A>
 
         foreach ((string id, S state) in pendingStates)
         {
-            await this.SendStateToPlayer(id, state);
+            await this.SendStateToPlayer(id, state, cancelToken);
 
             if (this.IsEmpty)
             {
@@ -157,13 +157,13 @@ internal class GameRoom<G, S, A>
 
         foreach ((string id, var _) in pendingStates)
         {
-            await this.ReceiveActionFromPlayer(id, results);
+            await this.ReceiveActionFromPlayer(id, results, cancelToken);
         }
 
         return results;
     }
 
-    private async Task SendStateToPlayer(string id, S state)
+    private async Task SendStateToPlayer(string id, S state, CancellationToken cancelToken = default)
     {
         if (!_connections.TryGetValue(id, out Connection? connectionInfo))
         {
@@ -182,7 +182,8 @@ internal class GameRoom<G, S, A>
         try
         {
             using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-            await SplitAndSend(stream, connection, WebSocketMessageType.Binary, timeout.Token);
+            using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
+            await SplitAndSend(stream, connection, WebSocketMessageType.Binary, linkedTimeout.Token);
         }
         catch (OperationCanceledException exception)
         {
@@ -190,7 +191,7 @@ internal class GameRoom<G, S, A>
         }
     }
 
-    private async Task ReceiveActionFromPlayer(string id, Dictionary<string, A> results)
+    private async Task ReceiveActionFromPlayer(string id, Dictionary<string, A> results, CancellationToken cancelToken = default)
     {
         if (!_connections.TryGetValue(id, out Connection? connectionInfo))
         {
@@ -212,7 +213,8 @@ internal class GameRoom<G, S, A>
             while (!done)
             {
                 using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
+                using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
+                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, linkedTimeout.Token);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
                     this._logger.LogWarning("Player {Id} closed the WebSocket connection", id);

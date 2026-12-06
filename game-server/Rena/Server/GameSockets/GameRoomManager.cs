@@ -17,7 +17,8 @@ internal interface IGameRoomManager
     Result<RenderableBroadcaster> GetBroadcasterForPlayer(string playerId);
 }
 
-internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roomSize, ILogger logger) : IGameRoomManager
+internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roomSize, ILogger logger, CancellationToken parentToken = default)
+    : IGameRoomManager
     where G : IGame<S, A>, new()
     where S : class
     where A : class
@@ -25,6 +26,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
     private const int EXPECTED_NUM_MESSAGES = 1;
     private readonly ConcurrentDictionary<string, ChannelWriter<Result<bool>>> _channels = [];
     private readonly ConcurrentDictionary<string, GameRoom<G, S, A>> _rooms = [];
+    private readonly ConcurrentDictionary<GameRoom<G, S, A>, CancellationTokenSource> _roomTokens = [];
     public bool IsCompetitionMode { get; set; } = false;
 
     private readonly Lock _roomStartLock = new();
@@ -60,14 +62,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         _channels[playerId] = channel.Writer;
         _rooms[playerId] = room;
 
-        lock (_roomStartLock)
-        {
-            if (room.IsFull && !room.IsStarted)
-            {
-                logger.LogInformation("Player {playerId} is starting the room", playerId);
-                Task.Run(room.RunRoom).SafeFireAndForget(async exception => await this.HandleRoomExceptions(exception, room.PlayerIds));
-            }
-        }
+        this.TryStartRoom(playerId, room, parentToken);
 
         return new(channel.Reader);
     }
@@ -93,6 +88,34 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
             return new(broadcaster);
         }
         return new(new ArgumentException("This room isn't watchable. Are you sure you can be can be here?"));
+    }
+
+    private void TryStartRoom(string playerId, GameRoom<G, S, A> room, CancellationToken cancelToken)
+    {
+        lock (_roomStartLock)
+        {
+            if (room.IsFull && !room.IsStarted)
+            {
+                var tokenSource = _roomTokens.GetOrAdd(room, _ => CancellationTokenSource.CreateLinkedTokenSource(cancelToken));
+                logger.LogInformation("Player {playerId} is starting the room", playerId);
+                Task.Run(
+                        async () =>
+                        {
+                            try
+                            {
+                                await room.RunRoom(tokenSource.Token);
+                            }
+                            finally
+                            {
+                                _roomTokens.TryRemove(room, out _);
+                                tokenSource.Dispose();
+                            }
+                        },
+                        tokenSource.Token
+                    )
+                    .SafeFireAndForget(async exception => await this.HandleRoomExceptions(exception, room.PlayerIds));
+            }
+        }
     }
 
     private async Task HandleRoomExceptions(Exception e, ICollection<string> affectedPlayers)
