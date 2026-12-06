@@ -16,6 +16,8 @@ using Rena.Server.Rendering;
 
 internal static class RenaServerSetup
 {
+    public static readonly CancellationTokenSource TokenSource = new();
+
     public static RenaOptions SetRenaServices<G, S, A>(this WebApplicationBuilder builder)
         where G : IGame<S, A>, new()
         where S : class
@@ -59,7 +61,7 @@ internal static class RenaServerSetup
         app.MapGet("/", () => "Hello World!");
         app.MapGet("/downloads/{languageName}", RenaServerHandlers.HandleDownloads);
         app.Map("/game/connect/test/{playerId}", async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler) =>
-            await handler.GameConnect(context, playerId)
+            await handler.GameConnect(context, playerId, TokenSource.Token)
         );
         app.MapGet("/settings/features/{featureKey}", RenaServerHandlers.GetFeatureSetting);
         app.MapPut("/settings/features/{featureKey}", RenaServerHandlers.UpdateFeatureSetting);

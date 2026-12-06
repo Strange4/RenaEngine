@@ -13,7 +13,7 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
 {
     public string PlayerId => playerId;
 
-    public async Task HandleConnection()
+    public async Task HandleConnection(CancellationToken cancelToken = default)
     {
         logger.LogInformation("Registering {playerId} into game manager", playerId);
         var registerResult = await gameRoomManager.RegisterForTest(playerId, webSocket);
@@ -24,11 +24,11 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
             WebSocketCloseStatus closeStatus =
                 registerResult.Exception is ArgumentException ? WebSocketCloseStatus.PolicyViolation : WebSocketCloseStatus.InternalServerError;
             string closeReason = registerResult.Exception is ArgumentException ? registerResult.Exception.Message : "Something unnexpected happened";
-            await webSocket.CloseOutputAsync(closeStatus, closeReason, CancellationToken.None);
+            await webSocket.CloseOutputAsync(closeStatus, closeReason, cancelToken);
             return;
         }
         var channel = registerResult.Value!;
-        var roomResult = await channel.ReadAsync();
+        var roomResult = await channel.ReadAsync(cancelToken);
 
         logger.LogInformation("Unregistering {playerId} from game manager", playerId);
         await gameRoomManager.UnRegister(playerId);
@@ -36,18 +36,18 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
         if (roomResult.IsSuccess)
         {
             logger.LogInformation("Player {playerId} completed a normal game", playerId);
-            await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing Normally", CancellationToken.None);
+            await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing Normally", cancelToken);
             return;
         }
 
         switch (roomResult.Exception)
         {
             case TimeoutException:
-                await webSocket.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, roomResult.Exception.Message, CancellationToken.None);
+                await webSocket.CloseOutputAsync(WebSocketCloseStatus.EndpointUnavailable, roomResult.Exception.Message, cancelToken);
                 break;
             case ArgumentException:
                 logger.LogWarning("Player {playerId} tried to connect again while connected", playerId);
-                await webSocket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, roomResult.Exception.Message, CancellationToken.None);
+                await webSocket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, roomResult.Exception.Message, cancelToken);
                 break;
             default:
                 logger.LogError(
@@ -56,7 +56,7 @@ internal class GameSocketConnection<G, S, A>(WebSocket webSocket, string playerI
                     roomResult.Exception!.Message,
                     roomResult.Exception!.StackTrace
                 );
-                await webSocket.CloseOutputAsync(WebSocketCloseStatus.InternalServerError, "Something unnexpected happened", CancellationToken.None);
+                await webSocket.CloseOutputAsync(WebSocketCloseStatus.InternalServerError, "Something unnexpected happened", cancelToken);
                 break;
         }
     }
