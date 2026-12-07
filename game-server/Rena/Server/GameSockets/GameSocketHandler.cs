@@ -32,6 +32,8 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
 
         GameSocketConnection<G, S, A> gameConnection = new(webSocket, playerId, gameRoomManager, logger);
 
+        var closeStatus = WebSocketCloseStatus.NormalClosure;
+        var closeMessage = "Closing normally";
         try
         {
             await gameConnection.HandleConnection(cancelToken);
@@ -44,6 +46,8 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
                 e.Message,
                 e.StackTrace
             );
+            closeStatus = WebSocketCloseStatus.EndpointUnavailable;
+            closeMessage = "Connection has been cancelled by the server";
         }
         catch (Exception e)
         {
@@ -53,6 +57,8 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
                 e.Message,
                 e.StackTrace
             );
+            closeStatus = WebSocketCloseStatus.InternalServerError;
+            closeMessage = "Something unnexpected happened";
         }
         finally
         {
@@ -60,7 +66,7 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
             {
                 try
                 {
-                    await webSocket.CloseOutputAsync(WebSocketCloseStatus.InternalServerError, "Something unnexpected happened", cancelToken);
+                    await webSocket.CloseOutputAsync(closeStatus, closeMessage, cancelToken);
                 }
                 catch (OperationCanceledException cancelled)
                 {
