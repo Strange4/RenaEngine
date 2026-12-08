@@ -2,33 +2,16 @@
  * @jest-environment node
  */
 // AI contribution: Below 50% AI-generated
+import { GAME_SERVER_URL_CASES, mockGameServer } from "@/test-utils/game-server";
 import {
   createReadableStream,
   createReadableStreamFromSource,
 } from "./live-viewer";
 
-const mockFetch = jest.fn();
-const originalGameServerUrl = process.env.GAME_SERVER_URL;
-
-beforeEach(() => {
-  mockFetch.mockReset();
-  global.fetch = mockFetch as unknown as typeof fetch;
-  process.env.GAME_SERVER_URL = "https://game-server.example/base";
-});
-
-afterAll(() => {
-  if (originalGameServerUrl === undefined) {
-    delete process.env.GAME_SERVER_URL;
-  } else {
-    process.env.GAME_SERVER_URL = originalGameServerUrl;
-  }
-});
+const mockFetch = mockGameServer();
 
 describe("createReadableStream", () => {
-  it.each([
-    ["without a trailing slash", "https://game-server.example/base"],
-    ["with a trailing slash", "https://game-server.example/base/"],
-  ])("requests the participant event stream when the base URL is %s", async (_, baseUrl) => {
+  it.each(GAME_SERVER_URL_CASES)("requests the participant event stream when the base URL is %s", async (_, baseUrl) => {
     process.env.GAME_SERVER_URL = baseUrl;
     const response = new Response("event data");
     const signal = new AbortController().signal;

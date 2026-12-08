@@ -2,33 +2,16 @@
  * @jest-environment node
  */
 // AI contribution: No substantial AI-generated code
+import { GAME_SERVER_URL_CASES, mockGameServer } from "@/test-utils/game-server";
 import { fetchReplay } from "./replay-viewer";
 
-const mockFetch = jest.fn();
-const originalGameServerUrl = process.env.GAME_SERVER_URL;
+const mockFetch = mockGameServer();
 const RECORDING = '[{"index":0,"changes":[]}]';
 
 const signal = () => new AbortController().signal;
 
-beforeEach(() => {
-  mockFetch.mockReset();
-  global.fetch = mockFetch as unknown as typeof fetch;
-  process.env.GAME_SERVER_URL = "https://game-server.example/base";
-});
-
-afterAll(() => {
-  if (originalGameServerUrl === undefined) {
-    delete process.env.GAME_SERVER_URL;
-  } else {
-    process.env.GAME_SERVER_URL = originalGameServerUrl;
-  }
-});
-
 describe("fetchReplay", () => {
-  it.each([
-    ["without a trailing slash", "https://game-server.example/base"],
-    ["with a trailing slash", "https://game-server.example/base/"],
-  ])("requests the replay when the base URL is %s", async (_, baseUrl) => {
+  it.each(GAME_SERVER_URL_CASES)("requests the replay when the base URL is %s", async (_, baseUrl) => {
     process.env.GAME_SERVER_URL = baseUrl;
     const response = new Response(RECORDING);
     const abortSignal = signal();
