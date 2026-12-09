@@ -62,6 +62,7 @@ internal class MatchMaker<G, S, A>(
     private string? _hostBotImageId;
     private readonly ConcurrentDictionary<string, GameRoom<G, S, A>> _playerRooms = [];
     private readonly ConcurrentDictionary<string, bool> _availableTestContainers = [];
+    private readonly ConcurrentDictionary<string, bool> _hostBotIds = [];
 
     public async Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers)
     {
@@ -69,12 +70,15 @@ internal class MatchMaker<G, S, A>(
         var hasRoom = _playerRooms.TryGetValue(playerId, out GameRoom<G, S, A>? room);
         if (hasRoom)
         {
+            _hostBotIds.TryRemove(playerId, out _);
             return new(room!);
         }
 
-        // Theoretically we would never have to deal with a bot creating a bot room
-        // TODO #164 add a check to make sure that the player getting a test room is not part of a current room teardown
-        // That way a bot that was created, who's room was shut down cannot create a room of bots
+        if (_hostBotIds.TryRemove(playerId, out _))
+        {
+            logger.LogWarning("Player {playerId} is a host bot and cannot create a test room", playerId);
+            return new(new ArgumentException($"{playerId} is a host bot and cannot create a test room"));
+        }
         logger.LogInformation("Creating test room for player {playerId}", playerId);
 
         // We're in a test room. And someone might want to watch
@@ -99,6 +103,7 @@ internal class MatchMaker<G, S, A>(
                     // Right now this will only ever spin up 1 container since we're limiting it to 1v1 for now
                     // Will add the Task.WhenAll in #164
                     var botId = Guid.NewGuid().ToString("N");
+                    _hostBotIds.TryAdd(botId, true);
 
                     // TODO get the game url from constructor?
                     // TODO set the container paramaters (somehow) to map host.docker.internal to the proper gateway
