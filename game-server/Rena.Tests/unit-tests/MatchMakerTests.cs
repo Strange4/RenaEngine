@@ -165,4 +165,33 @@ public class MatchMakerTests
 
         Assert.ThrowsAsync<Exception>(async () => await _matchMaker.GetTestRoom("player-1", 2));
     }
+
+    [Test]
+    public async Task GetTestRoom_WhenPlayerDisconnect_StopRoomCreationForHostBots()
+    {
+        await this.BuildImage();
+        var botId = "";
+        _dockerService
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Do<string>(id => botId = id),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
+            .Returns(Task.FromResult(new LanguageExt.Common.Result<LanguageExt.Unit>(LanguageExt.Prelude.unit)));
+        var playerId = "player-1";
+        await _matchMaker.GetTestRoom(playerId, 2);
+        await _dockerService
+            .Received(1)
+            .CreateAndStartContainerWithIdAsync(Arg.Is(botId), Arg.Is(ImageId), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+        // Simulating a player disconnecting before the host bot joins
+        _matchMaker.RemovePlayer(playerId);
+        _matchMaker.RemovePlayer(botId); // Assumption: when player disconnects, RemovePlayer should be called for the host bot.
+        var roomResult = await _matchMaker.GetTestRoom(botId, 2);
+        Assert.That(roomResult.IsSuccess, Is.False, "When player disconnects and host bot joins, expected failure");
+        Assert.That(roomResult.Exception, Is.TypeOf<ArgumentException>(), "Expected ArgumentException when player disconnects and host bot joins");
+
+        await _dockerService
+            .Received(1) // Would be 2 if matchmaker didn't stop room creation for host bots when player disconnects
+            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Is(ImageId), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+    }
 }
