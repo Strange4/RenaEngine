@@ -54,6 +54,9 @@ describe("GET /api/viewer/replay/[replayId]", () => {
     const response = await GET(request(), "42-test");
 
     expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "You can only view your own replays unless you are an admin",
+    });
     expect(mockFetchReplay).not.toHaveBeenCalled();
   });
 
@@ -89,6 +92,7 @@ describe("GET /api/viewer/replay/[replayId]", () => {
       const response = await GET(request(), replayId);
 
       expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: "Replay not found" });
       expect(mockFetchReplay).not.toHaveBeenCalled();
     },
   );
