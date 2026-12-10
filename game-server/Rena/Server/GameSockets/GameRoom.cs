@@ -63,7 +63,7 @@ internal class GameRoom<G, S, A>
         return new(_connections.TryRemove(playerId, out _));
     }
 
-    public async Task RunRoom()
+    public async Task RunRoom(CancellationToken cancelToken = default)
     {
         if (this.IsEmpty)
         {
@@ -83,7 +83,7 @@ internal class GameRoom<G, S, A>
         while (!game.IsGameOver() && !this.IsEmpty)
         {
             this._logger.LogDebug("playing a turn in the room");
-            Dictionary<string, A> actions = await this.SendAndWaitForResult(statesToSend);
+            Dictionary<string, A> actions = await this.SendAndWaitForResult(statesToSend, cancelToken);
 
             if (this.IsEmpty)
             {
@@ -103,7 +103,7 @@ internal class GameRoom<G, S, A>
             try
             {
                 // ReplayId is null if the game was not a test game which shouldn't be possible since only registerForTest exists.
-                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), CancellationToken.None);
+                string replayId = await this.ReplayManager.SaveReplayAsync(this.ReplayId + ".json", broadcaster.GetHistory(), cancelToken);
                 this._logger.LogDebug("Saved replay {ReplayId} ", replayId);
             }
             catch (Exception ex)
@@ -134,7 +134,7 @@ internal class GameRoom<G, S, A>
         return true;
     }
 
-    private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState)
+    private async Task<Dictionary<string, A>> SendAndWaitForResult(Dictionary<string, S> playerToState, CancellationToken cancelToken = default)
     {
         Dictionary<string, S> pendingStates = playerToState.Where(player => _connections.ContainsKey(player.Key)).ToDictionary();
 
@@ -145,7 +145,7 @@ internal class GameRoom<G, S, A>
 
         foreach ((string id, S state) in pendingStates)
         {
-            await this.SendStateToPlayer(id, state);
+            await this.SendStateToPlayer(id, state, cancelToken);
 
             if (this.IsEmpty)
             {
@@ -157,13 +157,13 @@ internal class GameRoom<G, S, A>
 
         foreach ((string id, var _) in pendingStates)
         {
-            await this.ReceiveActionFromPlayer(id, results);
+            await this.ReceiveActionFromPlayer(id, results, cancelToken);
         }
 
         return results;
     }
 
-    private async Task SendStateToPlayer(string id, S state)
+    private async Task SendStateToPlayer(string id, S state, CancellationToken cancelToken = default)
     {
         if (!_connections.TryGetValue(id, out Connection? connectionInfo))
         {
@@ -179,18 +179,19 @@ internal class GameRoom<G, S, A>
 
         using MemoryStream stream = new();
         Serializer.Serialize(stream, state);
+        using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
+        using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
         try
         {
-            using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-            await SplitAndSend(stream, connection, WebSocketMessageType.Binary, timeout.Token);
+            await SplitAndSend(stream, connection, WebSocketMessageType.Binary, linkedTimeout.Token);
         }
         catch (OperationCanceledException exception)
         {
-            throw new TimeoutException("Timed out while sending game state.", exception);
+            this.HandleWebsocketCancellation(exception, timeout, true);
         }
     }
 
-    private async Task ReceiveActionFromPlayer(string id, Dictionary<string, A> results)
+    private async Task ReceiveActionFromPlayer(string id, Dictionary<string, A> results, CancellationToken cancelToken = default)
     {
         if (!_connections.TryGetValue(id, out Connection? connectionInfo))
         {
@@ -207,12 +208,13 @@ internal class GameRoom<G, S, A>
         byte[] buffer = new byte[1024];
         using MemoryStream stream = new();
         this._logger.LogDebug("receiving state from player {Id}", id);
-        try
+        while (!done)
         {
-            while (!done)
+            using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
+            using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
+            try
             {
-                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, timeout.Token);
+                WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, linkedTimeout.Token);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
                     this._logger.LogWarning("Player {Id} closed the WebSocket connection", id);
@@ -220,15 +222,15 @@ internal class GameRoom<G, S, A>
                     break;
                 }
 
-                await stream.WriteAsync(buffer.AsMemory(0, result.Count));
+                await stream.WriteAsync(buffer.AsMemory(0, result.Count), linkedTimeout.Token);
                 // TODO: #164 We should update the player status based on the docker container and remove them from the game.
                 // If a real player gets disconnected from a testing game, testing game should abort (since it will be bots playing againts bots).
                 done = result.EndOfMessage;
             }
-        }
-        catch (OperationCanceledException exception)
-        {
-            throw new TimeoutException("Timed out waiting for player action.", exception);
+            catch (OperationCanceledException exception)
+            {
+                this.HandleWebsocketCancellation(exception, timeout, false);
+            }
         }
 
         if (!_connections.ContainsKey(id))
@@ -265,5 +267,21 @@ internal class GameRoom<G, S, A>
             int currentIndex = messageSize * i;
             await websocket.SendAsync(segment.Slice(currentIndex, Math.Min(segment.Count - currentIndex, messageSize)), type, isLastMessage, token);
         }
+    }
+
+    /// <summary>
+    /// Handles the cancellation token being cancelled inside a room.
+    /// </summary>
+    /// <param name="e">The original cancellation exception to be thrown as a fallback</param>
+    /// <param name="timeoutSource">The source to be queried and handled if true</param>
+    /// <param name="isSend">Flag to change handling depending on sending/receiving</param>
+    private void HandleWebsocketCancellation(OperationCanceledException e, CancellationTokenSource timeoutSource, bool isSend)
+    {
+        if (!timeoutSource.IsCancellationRequested)
+        {
+            _logger.LogInformation("Game Room has been cancelled. Shutting it down.");
+            throw e;
+        }
+        throw new TimeoutException(isSend ? "Timed out while sending game state." : "Timed out waiting for player action.", e);
     }
 }

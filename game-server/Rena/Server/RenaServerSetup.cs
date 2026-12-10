@@ -16,6 +16,8 @@ using Rena.Server.Rendering;
 
 internal static class RenaServerSetup
 {
+    public static readonly CancellationTokenSource TokenSource = new();
+
     public static RenaOptions SetRenaServices<G, S, A>(this WebApplicationBuilder builder)
         where G : IGame<S, A>, new()
         where S : class
@@ -43,7 +45,7 @@ internal static class RenaServerSetup
         {
             var logger = sp.GetRequiredService<ILogger<GameRoomManager<G, S, A>>>();
             var matchmaker = sp.GetRequiredService<IMatchMaker<G, S, A>>();
-            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger);
+            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger, TokenSource.Token);
         });
 
         builder.Services.AddSingleton<IReplayManager, ReplayManager>();
@@ -59,7 +61,7 @@ internal static class RenaServerSetup
         app.MapGet("/", () => "Hello World!");
         app.MapGet("/downloads/{languageName}", RenaServerHandlers.HandleDownloads);
         app.Map("/game/connect/test/{playerId}", async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler) =>
-            await handler.GameConnect(context, playerId)
+            await handler.GameConnect(context, playerId, TokenSource.Token)
         );
         app.MapGet("/settings/features/{featureKey}", RenaServerHandlers.GetFeatureSetting);
         app.MapPut("/settings/features/{featureKey}", RenaServerHandlers.UpdateFeatureSetting);
