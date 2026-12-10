@@ -179,15 +179,15 @@ internal class GameRoom<G, S, A>
 
         using MemoryStream stream = new();
         Serializer.Serialize(stream, state);
+        using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
+        using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
         try
         {
-            using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-            using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
             await SplitAndSend(stream, connection, WebSocketMessageType.Binary, linkedTimeout.Token);
         }
         catch (OperationCanceledException exception)
         {
-            throw new TimeoutException("Timed out while sending game state.", exception);
+            this.HandleWebsocketCancellation(exception, timeout, true);
         }
     }
 
@@ -208,12 +208,12 @@ internal class GameRoom<G, S, A>
         byte[] buffer = new byte[1024];
         using MemoryStream stream = new();
         this._logger.LogDebug("receiving state from player {Id}", id);
-        try
+        while (!done)
         {
-            while (!done)
+            using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
+            using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
+            try
             {
-                using CancellationTokenSource timeout = new(TimeSpan.FromMilliseconds(_turnTimeoutMilliseconds), _timeProvider);
-                using CancellationTokenSource linkedTimeout = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancelToken);
                 WebSocketReceiveResult result = await connection.ReceiveAsync(buffer, linkedTimeout.Token);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
@@ -222,15 +222,15 @@ internal class GameRoom<G, S, A>
                     break;
                 }
 
-                await stream.WriteAsync(buffer.AsMemory(0, result.Count));
+                await stream.WriteAsync(buffer.AsMemory(0, result.Count), linkedTimeout.Token);
                 // TODO: #164 We should update the player status based on the docker container and remove them from the game.
                 // If a real player gets disconnected from a testing game, testing game should abort (since it will be bots playing againts bots).
                 done = result.EndOfMessage;
             }
-        }
-        catch (OperationCanceledException exception)
-        {
-            throw new TimeoutException("Timed out waiting for player action.", exception);
+            catch (OperationCanceledException exception)
+            {
+                this.HandleWebsocketCancellation(exception, timeout, false);
+            }
         }
 
         if (!_connections.ContainsKey(id))
@@ -267,5 +267,21 @@ internal class GameRoom<G, S, A>
             int currentIndex = messageSize * i;
             await websocket.SendAsync(segment.Slice(currentIndex, Math.Min(segment.Count - currentIndex, messageSize)), type, isLastMessage, token);
         }
+    }
+
+    /// <summary>
+    /// Handles the cancellation token being cancelled inside a room.
+    /// </summary>
+    /// <param name="e">The original cancellation exception to be thrown as a fallback</param>
+    /// <param name="timeoutSource">The source to be queried and handled if true</param>
+    /// <param name="isSend">Flag to change handling depending on sending/receiving</param>
+    private void HandleWebsocketCancellation(OperationCanceledException e, CancellationTokenSource timeoutSource, bool isSend)
+    {
+        if (!timeoutSource.IsCancellationRequested)
+        {
+            _logger.LogInformation("Game Room has been cancelled. Shutting it down.");
+            throw e;
+        }
+        throw new TimeoutException(isSend ? "Timed out while sending game state." : "Timed out waiting for player action.", e);
     }
 }
