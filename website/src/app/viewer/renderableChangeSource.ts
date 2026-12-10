@@ -1,7 +1,9 @@
 // AI contribution: No substantial AI-generated code
 import { type RenderableChange } from "@/shared/renderable";
+import { ConnectionState } from "@/shared/connectionStates";
 
 type RenderableChangeCallback = (changes: RenderableChange) => void;
+type ConnectionStateCallback = (state: ConnectionState) => void;
 
 export interface RenderableChangeSource {
   setChangeListener(callback: RenderableChangeCallback): void;
@@ -16,11 +18,30 @@ export class SSERenderableChangeSource implements RenderableChangeSource {
   constructor(
     Url: string,
     private callback?: RenderableChangeCallback,
+    private statusCallback?: ConnectionStateCallback,
   ) {
+    this.statusCallback?.(ConnectionState.CONNECTING);
     this.sse = new EventSource(Url, {
       withCredentials: true
     });
     this.sse.addEventListener("change", (e) => this.onChange(e));
+
+    this.sse.addEventListener("open", () => {
+      this.statusCallback?.(ConnectionState.CONNECTED);
+    });
+
+    this.sse.addEventListener("error", () => {
+      if(this.sse.readyState === EventSource.CONNECTING) {
+        this.statusCallback?.(ConnectionState.RECONNECTING);
+      } else if(this.sse.readyState === EventSource.CLOSED) {
+        this.statusCallback?.(ConnectionState.ERROR);
+      }
+    });
+
+    this.sse.addEventListener("game-ended", () => {
+      this.statusCallback?.(ConnectionState.ENDED);
+      this.sse.close();
+    });
   }
 
   setChangeListener(callback: RenderableChangeCallback): void {
