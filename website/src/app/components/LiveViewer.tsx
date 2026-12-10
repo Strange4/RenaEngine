@@ -10,6 +10,7 @@ import { getSceneSource } from "@/app/viewer/sceneSource";
 import {Animator} from "@/app/viewer/animator";
 import { getInitialMap, getInitialViewerWidth, getResponsiveViewerSetup, createViewerResizeHandler, observeViewerResize } from "@/app/viewer/responsiveViewer";
 import { SSERenderableChangeSource } from "../viewer/renderableChangeSource";
+import { ConnectionState } from "@/shared/connectionStates";
 
 interface LiveViewerProps {
   gameId: string;
@@ -19,6 +20,7 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Known once the scene is loaded, sizes the viewer to the game's aspect ratio
   const [resolution, setResolution] = useState<[number, number] | null>(null);
+  const [connectionState, setConnectionState] = useState(ConnectionState.CONNECTING);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -35,7 +37,11 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
 
     (async () => {
       // connect to SSE, the first change from the server is the initial scene
-      changeSource = new SSERenderableChangeSource(`/api/viewer/sse/${gameId}`);
+      changeSource = new SSERenderableChangeSource(
+        `/api/viewer/sse/${gameId}`,
+        undefined,
+        setConnectionState,
+      );
       const scene = await getSceneSource(changeSource).getInitialScene();
       if (unmount.signal.aborted) return;
 
@@ -113,17 +119,28 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
   }, [gameId]);
 
   return (
-    <div
-      ref={containerRef}
-      className="live-viewer-canvas"
-      style={
-        resolution
-          ? {
-              height: `${resolution[1]}px`,
-            }
-          : undefined
-      }
-      data-testid="live-viewer"
-    />
+    <>
+      <div
+        ref={containerRef}
+        className="live-viewer-canvas"
+        style={
+          resolution
+            ? {
+                height: `${resolution[1]}px`,
+              }
+            : undefined
+        }
+        data-testid="live-viewer"
+      />
+      <p
+        className="live-viewer-connection-status"
+        data-state={connectionState.toLowerCase()}
+        data-testid="connection-status"
+        role="status"
+        aria-live="polite"
+      >
+        {connectionState}
+      </p>
+    </>
   );
 }

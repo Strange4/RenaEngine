@@ -195,6 +195,39 @@ html:has(.live-viewer-page) {
   color: var(--pink);
 }
 
+.live-viewer-connection-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--pink);
+  background: var(--panel);
+  border: 0.125rem solid var(--edge);
+  font-family: var(--px);
+  font-size: 0.7rem;
+}
+
+.live-viewer-connection-status::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--dim);
+  content: "";
+}
+
+.live-viewer-connection-status[data-state="connected"]::before {
+  background: var(--green);
+}
+
+.live-viewer-connection-status[data-state="ended"]::before {
+  background: var(--green);
+}
+
+.live-viewer-connection-status[data-state="error"]::before {
+  background: var(--red);
+}
+
 .live-viewer-canvas {
   width: 100%;
   margin-inline: auto;
