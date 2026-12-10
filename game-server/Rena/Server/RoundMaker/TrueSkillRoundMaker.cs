@@ -1,10 +1,17 @@
 // AI contribution: No substantial AI-generated code
 
-using LanguageExt;
 using Moserware.Skills;
 
 namespace Rena.Server.RoundMaker;
 
+/// <summary>
+/// A round maker based on [TrueSkill](https://trueskill.org/). Based on ELO ratings
+/// </summary>
+/// <remarks>
+/// Each time a player wins against another player, their rating increases. The rating is in the range 0-50.
+/// Players will be matched on the mean rating level.
+/// This gives a close approximation on how players will perform against eachother but NOT the best matchin between players.
+/// </remarks>
 internal class TrueSkillRoundMaker : IGameRoundMaker
 {
     private readonly Dictionary<string, Rating> _playersToRatings;
@@ -45,7 +52,7 @@ internal class TrueSkillRoundMaker : IGameRoundMaker
                 return null;
             }
             this._roundsLeft--;
-            List<string> orderedPlayers = [.. this._playersToRatings.OrderBy(kvp => -kvp.Value.Mean).Select(kvp => kvp.Key)];
+            List<string> orderedPlayers = [.. this._playersToRatings.OrderByDescending(kvp => kvp.Value.Mean).Select(kvp => kvp.Key)];
             List<Match> matches =
             [
                 .. orderedPlayers
@@ -64,6 +71,11 @@ internal class TrueSkillRoundMaker : IGameRoundMaker
 
     public void SetMatchResult(Match match, List<string> winnersInOrder)
     {
+        if (!match.Participants.ToHashSet().SetEquals(winnersInOrder) || winnersInOrder.Count != this._playersPerGame)
+        {
+            throw new ArgumentException("The winners must have all the participants of the match and it must be of the expected size", nameof(match));
+        }
+
         lock (this._lock)
         {
             IEnumerable<IDictionary<string, Rating>> playerTeams = winnersInOrder.Select(id => new Dictionary<string, Rating>()

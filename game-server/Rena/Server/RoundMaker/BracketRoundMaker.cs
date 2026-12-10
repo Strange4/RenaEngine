@@ -27,10 +27,9 @@ internal class BracketRoundMaker : IGameRoundMaker
         {
             throw new ArgumentException("The number of players needs to be divisible by the number of players per game");
         }
-        int numLeaves = allPlayerIds.Count / playersPerGame;
-        if (!BitOperations.IsPow2(numLeaves))
+        if (!BitOperations.IsPow2(allPlayerIds.Count / playersPerGame))
         {
-            throw new ArgumentException("The number of games to play must be a power of 2");
+            throw new ArgumentException("The number of players divided by the players per game must be a power of 2", nameof(allPlayerIds));
         }
 
         string[] shuffledPlayers = [.. allPlayerIds];
@@ -65,13 +64,14 @@ internal class BracketRoundMaker : IGameRoundMaker
             }
             List<Match> nextRoundMatches = new(this._currentRoundMatches.Count / 2);
             int half = this._playersPerGame / 2;
-            int nextRoundStartNumber = this._roundStartNumber + (this._currentRoundMatches.Count / 2);
+            int nextRoundStartNumber = this._roundStartNumber + this._currentRoundMatches.Count;
 
             for (int i = 0; i < this._currentRoundMatches.Count; i += 2)
             {
                 List<string> participants = [.. this._results[i].Take(half).Concat(this._results[i + 1].Take(half))];
                 nextRoundMatches.Add(new Match(nextRoundStartNumber + (i / 2), participants));
             }
+
             this._roundStartNumber = nextRoundStartNumber;
             this._currentRoundMatches = nextRoundMatches;
             this._currentState = RoundMakerState.InProgress;
@@ -93,7 +93,10 @@ internal class BracketRoundMaker : IGameRoundMaker
             {
                 throw new ArgumentException("This match is not part of the current round");
             }
-
+            if (!match.Participants.ToHashSet().SetEquals(this._currentRoundMatches[index].Participants))
+            {
+                throw new ArgumentException("The participants inside the match must be same as when the match was created");
+            }
             if (winnersInOrder.Count != this._playersPerGame || !winnersInOrder.ToHashSet().SetEquals(this._currentRoundMatches[index].Participants))
             {
                 throw new ArgumentException("The winner order must list every player of the match exactly once", nameof(winnersInOrder));

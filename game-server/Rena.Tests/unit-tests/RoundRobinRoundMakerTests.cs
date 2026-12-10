@@ -10,7 +10,7 @@ public class RoundRobinRoundMakerTests
     [Test]
     public void GivenFourPlayers_WhenGettingFirstRound_ThenEveryPairPlaysOnce()
     {
-        RoundRobinRoundMaker roundMaker = new(["player-1", "player-2", "player-3", "player-4"]);
+        RoundRobin1v1RoundMaker roundMaker = new(["player-1", "player-2", "player-3", "player-4"]);
 
         List<Match> matches = roundMaker.GetNextRound()!;
 
@@ -30,7 +30,7 @@ public class RoundRobinRoundMakerTests
     [Test]
     public void GivenTwoConfiguredRounds_WhenRequestingThreeRounds_ThenOnlyTwoRoundsAreReturned()
     {
-        RoundRobinRoundMaker roundMaker = new(["player-1", "player-2", "player-3"], numRounds: 2);
+        RoundRobin1v1RoundMaker roundMaker = new(["player-1", "player-2", "player-3"], numRounds: 2);
 
         List<Match> firstRound = roundMaker.GetNextRound()!;
         List<Match> secondRound = roundMaker.GetNextRound()!;
@@ -44,7 +44,7 @@ public class RoundRobinRoundMakerTests
     [Test]
     public void GivenDefaultRoundLimit_WhenGettingAnotherRound_ThenNoFurtherRoundIsReturned()
     {
-        RoundRobinRoundMaker roundMaker = new(["player-1", "player-2"]);
+        RoundRobin1v1RoundMaker roundMaker = new(["player-1", "player-2"]);
 
         Assert.That(roundMaker.GetNextRound(), Has.Count.EqualTo(1));
         Assert.That(roundMaker.GetNextRound(), Is.Null);
@@ -53,12 +53,12 @@ public class RoundRobinRoundMakerTests
     [Test]
     public void GivenNoPlayers_WhenCreatingRoundMaker_ThenArgumentExceptionIsThrown()
     {
-        Assert.Throws<ArgumentException>(() => new RoundRobinRoundMaker([]));
+        Assert.Throws<ArgumentException>(() => new RoundRobin1v1RoundMaker([]));
     }
 
     [Test]
     public void GivenNonPositiveRoundLimit_WhenCreatingRoundMaker_ThenArgumentExceptionIsThrown()
     {
-        Assert.Throws<ArgumentException>(() => new RoundRobinRoundMaker(["player-1"], numRounds: 0));
+        Assert.Throws<ArgumentException>(() => new RoundRobin1v1RoundMaker(["player-1"], numRounds: 0));
     }
 }

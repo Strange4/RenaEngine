@@ -43,6 +43,31 @@ public class BracketRoundMakerTests
     }
 
     [Test]
+    public void TestValidStartRoundPlayers_CreatesContiguousMatchNumbers()
+    {
+        BracketRoundMaker roundMaker = new(_validStartRoundPlayers, 4, 1);
+        List<List<Match>> rounds = new((int)Math.Log2(_validStartRoundPlayers.Count / 4));
+        while (true)
+        {
+            List<Match>? matchesToPlay = roundMaker.GetNextRound();
+            if (matchesToPlay == null)
+                break;
+            matchesToPlay.ForEach(match => roundMaker.SetMatchResult(match, [.. match.Participants]));
+
+            rounds.Add(matchesToPlay);
+        }
+
+        int previousMatchNumber = -1;
+        rounds.ForEach(round =>
+            round.ForEach(match =>
+            {
+                Assert.That(match.Number, Is.EqualTo(previousMatchNumber + 1));
+                previousMatchNumber++;
+            })
+        );
+    }
+
+    [Test]
     public void TestOneMatchTournament_CompletesAllRounds()
     {
         BracketRoundMaker roundMaker = new(["1", "2"], 2, 1);
