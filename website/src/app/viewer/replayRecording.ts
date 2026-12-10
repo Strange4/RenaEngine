@@ -36,7 +36,8 @@ export function useReplayRecording(replayId: string): ReplayRecordingState {
     const controller = new AbortController();
     setRecording({ state: "loading" });
 
-    fetchReplayRecording(replayId, controller.signal).then((result) => {
+    //void: fetchReplayRecording never rejects, it returns "failed" instead
+    void fetchReplayRecording(replayId, controller.signal).then((result) => {
       // ID changed or viewer closed while loading
       if (!controller.signal.aborted) {
         setRecording(result);
