@@ -1,5 +1,5 @@
 // AI contribution: No substantial AI-generated code
-import ReplayViewer from "@/app/components/ReplayViewer";
+import ReplayLoader from "@/app/components/ReplayLoader";
 
 export default async function ReplayPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -10,7 +10,7 @@ export default async function ReplayPage({ params }: { params: Promise<{ id: str
         <h1>Scoreboard</h1>
         <span>Game #{id}</span>
       </header>
-      <ReplayViewer gameId={id} />
+      <ReplayLoader gameId={id} />
     </div>
   );
 }

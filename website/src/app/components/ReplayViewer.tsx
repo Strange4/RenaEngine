@@ -19,7 +19,7 @@ import {REPLAY_TUTORIAL_STEPS} from "@/app/viewer/tutorialElements";
 
 interface ReplayViewerProps {
   gameId: string;
-  recording?: RenderableChange[]; // optional, will need to change once server is implemented to fetch the recording for the gameId or recording number, whatever we go with.
+  recording?: RenderableChange[]; //saved recording of the game loaded from  server by ReplayLoader
 }
 
 const EMPTY_RECORDING: RenderableChange[] = []; // default value of recording if none provided. 
@@ -89,8 +89,6 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
       );
 
       resizeObserver = observeViewerResize(container, resize);
-
-      //TO DO - future issues: pass the game's recording loaded from server here
 
       //Adding missing code fix below for the speed selector to work. we are creating the controller here
       controller = new ReplayController(

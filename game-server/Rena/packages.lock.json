@@ -26,6 +26,12 @@
           "Microsoft.Bcl.AsyncInterfaces": "7.0.0"
         }
       },
+      "Moserware.Skills": {
+        "type": "Direct",
+        "requested": "[1.0.0.1, )",
+        "resolved": "1.0.0.1",
+        "contentHash": "mileVJS6qX/9xxe10V6H98Pt1R977NzxTizjS3/RmHc9lxJSypkl4jo19p0P20wxrZmjlw3nfBqILw1vC3C9Jw=="
+      },
       "protobuf-net": {
         "type": "Direct",
         "requested": "[3.4.30, )",
