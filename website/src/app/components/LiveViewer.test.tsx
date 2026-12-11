@@ -10,6 +10,7 @@ import {
   type GameRenderable,
   type ViewerSetup,
 } from "@/shared/renderable";
+import { ConnectionState } from "@/shared/connectionStates";
 import LiveViewer from "./LiveViewer";
 
 const TEST_VIEWER_SETUP: ViewerSetup = {
@@ -215,8 +216,33 @@ describe("LiveViewer", () => {
       expect(mockGetInitialScene).toHaveBeenCalledTimes(1);
     });
 
-    expect(SSERenderableChangeSource).toHaveBeenCalledWith("/api/viewer/sse/42");
+    expect(SSERenderableChangeSource).toHaveBeenCalledWith(
+      "/api/viewer/sse/42",
+      undefined,
+      expect.any(Function),
+    );
     expect(getSceneSource).toHaveBeenCalledWith((SSERenderableChangeSource as jest.Mock).mock.results[0].value);
+  });
+
+  it("displays connection states reported by the SSE source", async () => {
+    render(<LiveViewer gameId="1" />);
+
+    const viewer = screen.getByTestId("live-viewer");
+    const status = screen.getByRole("status");
+    const onStatusChange = (SSERenderableChangeSource as jest.Mock).mock.calls[0][2];
+
+    expect(viewer.nextElementSibling).toBe(status);
+    expect(status).toHaveTextContent(ConnectionState.CONNECTING);
+    expect(status).toHaveAttribute("data-state", "connecting");
+
+    act(() => onStatusChange(ConnectionState.CONNECTED));
+
+    expect(status).toHaveTextContent(ConnectionState.CONNECTED);
+    expect(status).toHaveAttribute("data-state", "connected");
+
+    await waitFor(() => {
+      expect(getPixiMocks().__appInstances[0].stage.addChild).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each([
