@@ -196,6 +196,7 @@ html:has(.live-viewer-page) {
 }
 
 .live-viewer-connection-status {
+  align-self: flex-start;
   display: flex;
   align-items: center;
   gap: 0.5rem;

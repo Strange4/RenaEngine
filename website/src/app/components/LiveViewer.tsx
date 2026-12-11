@@ -120,6 +120,15 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
 
   return (
     <>
+      <p
+        className="live-viewer-connection-status"
+        data-state={connectionState.toLowerCase()}
+        data-testid="connection-status"
+        role="status"
+        aria-live="polite"
+      >
+        {connectionState}
+      </p>
       <div
         ref={containerRef}
         className="live-viewer-canvas"
@@ -132,15 +141,6 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
         }
         data-testid="live-viewer"
       />
-      <p
-        className="live-viewer-connection-status"
-        data-state={connectionState.toLowerCase()}
-        data-testid="connection-status"
-        role="status"
-        aria-live="polite"
-      >
-        {connectionState}
-      </p>
     </>
   );
 }

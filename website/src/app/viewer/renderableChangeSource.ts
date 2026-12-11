@@ -20,16 +20,20 @@ export class SSERenderableChangeSource implements RenderableChangeSource {
     private callback?: RenderableChangeCallback,
     private statusCallback?: ConnectionStateCallback,
   ) {
-    this.statusCallback?.(ConnectionState.CONNECTING);
+    this.statusCallback?.(ConnectionState.CONNECTING); // Viewer will show "Connecting" state to the user while it tries to connect to the server.
     this.sse = new EventSource(Url, {
       withCredentials: true
     });
     this.sse.addEventListener("change", (e) => this.onChange(e));
 
+    // Connection has been established with the server.
+    // Viewer will now show "Connected" state to the user.
     this.sse.addEventListener("open", () => {
       this.statusCallback?.(ConnectionState.CONNECTED);
     });
 
+    // when the readyState is "CONNECTING", it is trying to reconnect.
+    // when the readyState is "CLOSED", it has failed to reconnect and will not try again.
     this.sse.addEventListener("error", () => {
       if(this.sse.readyState === EventSource.CONNECTING) {
         this.statusCallback?.(ConnectionState.RECONNECTING);
@@ -38,6 +42,9 @@ export class SSERenderableChangeSource implements RenderableChangeSource {
       }
     });
 
+
+    // TODO: send game-ended event from the server when the game ends, so that the viewer can show 
+    // "Ended" state to the user and stop trying to reconnect.
     this.sse.addEventListener("game-ended", () => {
       this.statusCallback?.(ConnectionState.ENDED);
       this.sse.close();
