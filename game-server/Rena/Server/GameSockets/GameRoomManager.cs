@@ -62,7 +62,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         _channels[playerId] = channel.Writer;
         _rooms[playerId] = room;
 
-        this.TryStartRoom(playerId, room, parentToken);
+        this.StartRoomIfReady(playerId, room, parentToken);
 
         return new(channel.Reader);
     }
@@ -90,7 +90,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         return new(new ArgumentException("This room isn't watchable. Are you sure you can be can be here?"));
     }
 
-    private void TryStartRoom(string playerId, GameRoom<G, S, A> room, CancellationToken cancelToken)
+    private void StartRoomIfReady(string playerId, GameRoom<G, S, A> room, CancellationToken cancelToken)
     {
         lock (_roomStartLock)
         {
