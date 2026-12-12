@@ -1,5 +1,4 @@
 // AI contribution: Below 50% AI-generated
-using System.ComponentModel.DataAnnotations;
 using System.Net.WebSockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
