@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
 using Rena.Server.DockerManager;
@@ -43,7 +44,8 @@ internal static class RenaServerSetup
         {
             var logger = sp.GetRequiredService<ILogger<GameRoomManager<G, S, A>>>();
             var matchmaker = sp.GetRequiredService<IMatchMaker<G, S, A>>();
-            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger);
+            var lifetime = sp.GetRequiredService<IHostApplicationLifetime>();
+            return new GameRoomManager<G, S, A>(matchmaker, renaOptions.RoomSize, logger, lifetime.ApplicationStopping);
         });
 
         builder.Services.AddSingleton<IReplayManager, ReplayManager>();
@@ -58,8 +60,10 @@ internal static class RenaServerSetup
     {
         app.MapGet("/", () => "Hello World!");
         app.MapGet("/downloads/{languageName}", RenaServerHandlers.HandleDownloads);
-        app.Map("/game/connect/test/{playerId}", async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler) =>
-            await handler.GameConnect(context, playerId)
+        app.Map(
+            "/game/connect/test/{playerId}",
+            async (string playerId, HttpContext context, GameSocketHandler<G, S, A> handler, IHostApplicationLifetime lifetime) =>
+                await handler.GameConnect(context, playerId, lifetime.ApplicationStopping)
         );
         app.MapGet("/settings/features/{featureKey}", RenaServerHandlers.GetFeatureSetting);
         app.MapPut("/settings/features/{featureKey}", RenaServerHandlers.UpdateFeatureSetting);

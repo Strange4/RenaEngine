@@ -12,7 +12,7 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
     where S : class
     where A : class
 {
-    public async Task GameConnect(HttpContext context, string playerId)
+    public async Task GameConnect(HttpContext context, string playerId, CancellationToken cancelToken = default)
     {
         if (!context.WebSockets.IsWebSocketRequest)
         {
@@ -32,9 +32,22 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
 
         GameSocketConnection<G, S, A> gameConnection = new(webSocket, playerId, gameRoomManager, logger);
 
+        var closeStatus = WebSocketCloseStatus.NormalClosure;
+        var closeMessage = "Closing normally";
         try
         {
-            await gameConnection.HandleConnection();
+            await gameConnection.HandleConnection(cancelToken);
+        }
+        catch (OperationCanceledException e)
+        {
+            logger.LogError(
+                "[OperationCancelledException]: Server cancelled game connection {ConnectionId} | {error message} | {stacktrace}",
+                context.Connection.Id,
+                e.Message,
+                e.StackTrace
+            );
+            closeStatus = WebSocketCloseStatus.EndpointUnavailable;
+            closeMessage = "Connection has been cancelled by the server";
         }
         catch (Exception e)
         {
@@ -44,13 +57,27 @@ internal class GameSocketHandler<G, S, A>(IGameRoomManager gameRoomManager, ILog
                 e.Message,
                 e.StackTrace
             );
-            if (webSocket.State == WebSocketState.Open)
-            {
-                await webSocket.CloseOutputAsync(WebSocketCloseStatus.InternalServerError, "Something unnexpected happened", CancellationToken.None);
-            }
+            closeStatus = WebSocketCloseStatus.InternalServerError;
+            closeMessage = "Something unnexpected happened";
         }
         finally
         {
+            if (webSocket.State == WebSocketState.Open)
+            {
+                try
+                {
+                    await webSocket.CloseOutputAsync(closeStatus, closeMessage, cancelToken);
+                }
+                catch (OperationCanceledException cancelled)
+                {
+                    logger.LogError(
+                        "[OperationCancelledException]: Disconnecting {ConnectionId} was cancelled by the server | {error message} | {stacktrace}",
+                        context.Connection.Id,
+                        cancelled.Message,
+                        cancelled.StackTrace
+                    );
+                }
+            }
             webSocket.Dispose();
         }
     }

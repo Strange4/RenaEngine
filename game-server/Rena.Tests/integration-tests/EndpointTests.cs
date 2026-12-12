@@ -246,7 +246,7 @@ public class UploadEndpointTests
 
         try
         {
-            await SetSubmissionsPaused(true);
+            await this.SetSubmissionsPaused(true);
             using HttpRequestMessage blocked = CreateUploadRequest("PLAYER-42", CreateZipForm("main.ts"));
             using HttpResponseMessage rejected = await _client.SendAsync(blocked);
             Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
@@ -255,7 +255,7 @@ public class UploadEndpointTests
         }
         finally
         {
-            await SetSubmissionsPaused(false);
+            await this.SetSubmissionsPaused(false);
         }
 
         using HttpRequestMessage resumed = CreateUploadRequest("PLAYER-42", CreateZipForm("main.ts"));

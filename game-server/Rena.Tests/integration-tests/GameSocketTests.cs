@@ -15,11 +15,9 @@ public class GameSocketTests
 {
     private WebApplication _app;
     private HttpClient _client;
-    private FakeTimeProvider _timeProvider;
-    private SignalingTimeProvider _signalingTimeProvider;
+    private SignalingTimeProvider _signalingTimeProvider = null!;
 
-    [OneTimeSetUp]
-    public async Task OneTimeSetUp()
+    private static WebApplication BuildTestServer(out SignalingTimeProvider signalingTimeProvider)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing", Args = [] });
 
@@ -33,13 +31,21 @@ public class GameSocketTests
             }
         );
         builder.SetRenaServices<TestGame, GameState, GameAction>();
-        _timeProvider = new FakeTimeProvider();
-        _signalingTimeProvider = new SignalingTimeProvider(_timeProvider);
-        builder.Services.AddSingleton<TimeProvider>(_signalingTimeProvider);
+        var timeProvider = new FakeTimeProvider();
+        signalingTimeProvider = new SignalingTimeProvider(timeProvider);
+        builder.Services.AddSingleton<TimeProvider>(signalingTimeProvider);
 
-        _app = builder.Build();
+        var app = builder.Build();
 
-        _app.UseRenaEndpoints<TestGame, GameState, GameAction>();
+        app.UseRenaEndpoints<TestGame, GameState, GameAction>();
+
+        return app;
+    }
+
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
+    {
+        _app = BuildTestServer(out _signalingTimeProvider);
 
         await _app.StartAsync();
         _client = _app.GetTestClient();
@@ -188,5 +194,37 @@ public class GameSocketTests
         Assert.That(result.MessageType, Is.EqualTo(WebSocketMessageType.Close));
         Assert.That(result.CloseStatus, Is.EqualTo(WebSocketCloseStatus.EndpointUnavailable));
         Assert.That(webSocket.State, Is.EqualTo(WebSocketState.CloseReceived));
+    }
+
+    [Test]
+    public async Task GameConnectEndpoint_ClosedWhenServerShutsDown()
+    {
+        var tempApp = BuildTestServer(out _);
+        await tempApp.StartAsync();
+        var tempClient = tempApp.GetTestClient();
+        var playerId1 = "player-123";
+        var socketClient = tempApp.GetTestServer().CreateWebSocketClient();
+        var wsUri1 = new Uri($"ws://localhost/game/connect/test/{playerId1}");
+
+        var webSocket1 = await socketClient.ConnectAsync(wsUri1, CancellationToken.None);
+
+        Assert.That(webSocket1.State, Is.EqualTo(WebSocketState.Open));
+
+        GameState serverResponse1 = await ReceiveStateFromSocket(webSocket1);
+        Assert.That(serverResponse1.X, Is.EqualTo(0));
+
+        await tempApp.StopAsync();
+
+        WebSocketReceiveResult result1 = await WaitForClose(webSocket1);
+
+        Assert.That(result1.MessageType, Is.EqualTo(WebSocketMessageType.Close));
+
+        Assert.That(webSocket1.State, Is.EqualTo(WebSocketState.CloseReceived));
+
+        tempClient?.Dispose();
+        if (tempApp is not null)
+        {
+            await tempApp.DisposeAsync();
+        }
     }
 }

@@ -104,4 +104,43 @@ public class GameSocketHandlerTests
             );
         _mockWebSocket.Received(1).Dispose();
     }
+
+    [Test]
+    public async Task OnConnectedAsync_OperationCancelled_AbortsConnection()
+    {
+        _mockWebSocket.State.Returns(WebSocketState.Open);
+        _mockChannel.ReadAsync().Throws(new OperationCanceledException("Connection has been cancelled by the server"));
+
+        await _gameSocketHandler.GameConnect(_mockHttpContext, "player-cancel");
+
+        await _mockWebSocket
+            .Received(1)
+            .CloseOutputAsync(
+                Arg.Is(WebSocketCloseStatus.EndpointUnavailable),
+                Arg.Is("Connection has been cancelled by the server"),
+                Arg.Is(CancellationToken.None)
+            );
+        _mockWebSocket.Received(1).Dispose();
+    }
+
+    [Test]
+    public async Task OnConnectedAsync_OperationCancelled_CancelledCloseOutput_Aborts()
+    {
+        _mockWebSocket.State.Returns(WebSocketState.Open);
+        _mockChannel.ReadAsync().Throws(new OperationCanceledException("Connection has been cancelled by the server"));
+        _mockWebSocket
+            .CloseOutputAsync(Arg.Any<WebSocketCloseStatus>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Throws(new OperationCanceledException("Connection has been cancelled by the server"));
+
+        await _gameSocketHandler.GameConnect(_mockHttpContext, "player-cancel");
+
+        await _mockWebSocket
+            .Received(1)
+            .CloseOutputAsync(
+                Arg.Is(WebSocketCloseStatus.EndpointUnavailable),
+                Arg.Is("Connection has been cancelled by the server"),
+                Arg.Is(CancellationToken.None)
+            );
+        _mockWebSocket.Received(1).Dispose();
+    }
 }
