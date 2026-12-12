@@ -1,5 +1,6 @@
 // AI contribution: Below 50% AI-generated
 import { RenderableChange, RenderableType } from "@/shared/renderable";
+import { ConnectionState } from "@/shared/connectionStates";
 import {
   RecordedRenderableChangeSource,
   SSERenderableChangeSource,
@@ -83,10 +84,23 @@ describe("SSERenderableChangeSource", () => {
   describe("with a fake EventSource", () => {
     const originalEventSource = global.EventSource;
     let addEventListener: jest.Mock;
+    let close: jest.Mock;
+    let readyState: number;
 
     beforeEach(() => {
       addEventListener = jest.fn();
-      global.EventSource = jest.fn().mockImplementation(() => ({ addEventListener, close: jest.fn() })) as any;
+      close = jest.fn();
+      readyState = 0;
+      global.EventSource = Object.assign(
+        jest.fn().mockImplementation(() => ({
+          addEventListener,
+          close,
+          get readyState() {
+            return readyState;
+          },
+        })),
+        { CONNECTING: 0, CLOSED: 2 },
+      ) as any;
     });
 
     afterEach(() => {
@@ -95,11 +109,50 @@ describe("SSERenderableChangeSource", () => {
 
     // like the server sending a change event
     const send = (data: string) => addEventListener.mock.calls[0][1]({ data });
+    const emit = (event: string) =>
+      addEventListener.mock.calls.find(([name]) => name === event)?.[1]({});
 
     it("connects with credentials", () => {
       new SSERenderableChangeSource("/api/viewer/sse/7");
 
       expect(global.EventSource).toHaveBeenCalledWith("/api/viewer/sse/7", { withCredentials: true });
+    });
+
+    it("reports connecting initially and connected when the connection opens", () => {
+      const onStatusChange = jest.fn();
+      new SSERenderableChangeSource("/api/test", undefined, onStatusChange);
+
+      expect(onStatusChange).toHaveBeenNthCalledWith(1, ConnectionState.CONNECTING);
+
+      emit("open");
+
+      expect(onStatusChange).toHaveBeenNthCalledWith(2, ConnectionState.CONNECTED);
+    });
+
+    it("reports reconnecting and error based on EventSource ready state", () => {
+      const onStatusChange = jest.fn();
+      new SSERenderableChangeSource("/api/test", undefined, onStatusChange);
+
+      emit("open");
+      readyState = global.EventSource.CONNECTING;
+      emit("error");
+
+      expect(onStatusChange).toHaveBeenLastCalledWith(ConnectionState.RECONNECTING);
+
+      readyState = global.EventSource.CLOSED;
+      emit("error");
+
+      expect(onStatusChange).toHaveBeenLastCalledWith(ConnectionState.ERROR);
+    });
+
+    it("reports ended and closes the EventSource when the game ends", () => {
+      const onStatusChange = jest.fn();
+      new SSERenderableChangeSource("/api/test", undefined, onStatusChange);
+
+      emit("game-ended");
+
+      expect(onStatusChange).toHaveBeenLastCalledWith(ConnectionState.ENDED);
+      expect(close).toHaveBeenCalledTimes(1);
     });
 
     it("keeps changes that come before a listener is set", () => {
