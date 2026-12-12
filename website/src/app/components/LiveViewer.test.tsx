@@ -231,7 +231,9 @@ describe("LiveViewer", () => {
     const status = screen.getByRole("status");
     const onStatusChange = (SSERenderableChangeSource as jest.Mock).mock.calls[0][2];
 
-    expect(status.nextElementSibling).toBe(viewer);
+    expect(viewer.parentElement).toHaveClass("live-viewer-frame");
+    expect(status.parentElement).toBe(viewer.parentElement);
+    expect(status.previousElementSibling).toBe(viewer);
     expect(status).toHaveTextContent(ConnectionState.CONNECTING);
     expect(status).toHaveAttribute("data-state", "connecting");
 

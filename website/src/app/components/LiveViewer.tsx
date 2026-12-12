@@ -11,6 +11,7 @@ import {Animator} from "@/app/viewer/animator";
 import { getInitialMap, getInitialViewerWidth, getResponsiveViewerSetup, createViewerResizeHandler, observeViewerResize } from "@/app/viewer/responsiveViewer";
 import { SSERenderableChangeSource } from "../viewer/renderableChangeSource";
 import { ConnectionState } from "@/shared/connectionStates";
+import LiveViewerConnectionStatus from "./LiveViewerConnectionStatus";
 
 interface LiveViewerProps {
   gameId: string;
@@ -119,16 +120,7 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
   }, [gameId]);
 
   return (
-    <>
-      <p
-        className="live-viewer-connection-status"
-        data-state={connectionState.toLowerCase()}
-        data-testid="connection-status"
-        role="status"
-        aria-live="polite"
-      >
-        {connectionState}
-      </p>
+    <LiveViewerConnectionStatus state={connectionState}>
       <div
         ref={containerRef}
         className="live-viewer-canvas"
@@ -141,6 +133,6 @@ export default function LiveViewer({ gameId }: LiveViewerProps) {
         }
         data-testid="live-viewer"
       />
-    </>
+    </LiveViewerConnectionStatus>
   );
 }
