@@ -265,6 +265,52 @@ html:has(.live-viewer-page) {
   border-bottom: none;
 }
 
+/* PixiJS puts its <canvas> in here (inside .live-viewer-canvas) */
+.replay-canvas-mount {
+  width: 100%;
+  height: 100%;
+}
+
+/* Before a recording is drawn the canvas area has no height, so it would be a thin
+   strip and everything below would jump down when the game appears. Hold a space
+   with the same shape as the Battleship map instead (23 x 12 tiles), so the game
+   appears in exactly that space. A game with a different map shape adjusts a
+   little when it's drawn, but never jumps from nothing to full size. */
+.replay-viewer .live-viewer-canvas[data-empty] {
+  aspect-ratio: 23 / 12;
+  background: #1f2937; /* same colour as the PixiJS background */
+}
+
+/* Loading / not-found / error message, centred over the canvas area */
+.replay-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: #f9fafb;
+  font-family: var(--px);
+  font-size: 0.8rem;
+}
+
+/* little square before the text, like the Live Viewer's connection status */
+.replay-message::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--pink);
+  content: "";
+}
+
+.replay-message[data-state="not-found"]::before,
+.replay-message[data-state="error"]::before {
+  background: #ff4d7e; /* brighter than --red so it shows on the dark background */
+}
+
 .replay-controls {
   display: flex;
   align-items: center;
@@ -303,10 +349,16 @@ html:has(.live-viewer-page) {
   height: 1.6rem;
 }
 
-.replay-controls button:disabled {
+/*Modified for 2.9.3: Disabled playback controls will be greyed out */
+.replay-controls button:disabled,
+.replay-controls button:disabled:hover,
+.replay-controls button:disabled:active {
   opacity: 0.4;
-  cursor: default;
+  filter: grayscale(1);
   background: transparent;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .replay-controls .replay-play {
@@ -328,6 +380,7 @@ html:has(.live-viewer-page) {
 /* keep the white circle when disabled (e.g. at the end of the recording), otherwise the dark icon disappears on the dark bar */
 .replay-controls .replay-play:disabled {
   background: #f9fafb;
+  color: var(--ink); /* icon is white when enabled, darkening it for better contrast*/
 }
 
 .replay-controls .replay-play svg {
