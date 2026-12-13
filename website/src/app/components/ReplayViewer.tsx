@@ -16,22 +16,33 @@ import type { RenderableChange } from "@/shared/renderable";
 import GuidedTutorial from "@/app/components/GuidedTutorial";
 import {REPLAY_TUTORIAL_STEPS} from "@/app/viewer/tutorialElements";
 
+//2.9.3-Message for the error states, it will be shown in the PixiJS canva area where the recording goes. The moment it fetches the recording, the message gets replaced by it.
+//if not, the message stays in that area
+export interface ReplayMessageState {
+  state: "loading" | "not-found" | "error"; //3 defined states displayed (as detailled in issue#265)
+  text: string;
+}
 
 interface ReplayViewerProps {
   gameId: string;
   recording?: RenderableChange[]; //saved recording of the game loaded from  server by ReplayLoader
+  message?: ReplayMessageState | null; //state message shown in the PixiJS Canva area where the replay goes
+  onLoadError?: ()=>void;//Added this case-- whenever there is no map, the replay cannot be drawn
 }
 
 const EMPTY_RECORDING: RenderableChange[] = []; // default value of recording if none provided. 
 
 // Draws the initial scene, then plays back the recording through the ReplayController
-export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: ReplayViewerProps) {
+export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING, message= null, onLoadError }: ReplayViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [resolution, setResolution] = useState<[number, number] | null>(null);
   
   const [status, setStatus] = useState<ReplayStatus | null> (null);//controller's latest status (speed, position etc)---> show it to the user
   const controllerRef = useRef<ReplayController | null>(null); //control handlers can reach controller
-
+  const onLoadErrorRef = useRef(onLoadError); //keeping the latest onLoadError in ref
+  useEffect(()=> {
+    onLoadErrorRef.current = onLoadError;
+  });//replayloader makes a new callback every render-- lisitn it would redraw the whole replay each time
 
   useEffect(() => {
     const container = containerRef.current;
@@ -101,6 +112,8 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
       controller.onStatusChange(setStatus);
     })().catch((e) => {
       console.error("Failed to load the replay", e);
+      //Lets the replayloader know that we can show an error message, skip if closed page
+      if (!unmount.signal.aborted) onLoadErrorRef.current?.();
     });
 
     return () => {
@@ -115,12 +128,28 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
   return (
     <>
     <div className="replay-viewer" data-testid="replay-viewer">
+      {/* PixiJS canva area: data-empty gives it a placeholder size, the error message state is in the middle of this zone
+      when the scene gets drawn and gets its true size, it gets readjusted and the error messages gives the space to the recording replay */}
       <div
         ref={containerRef}
         className="live-viewer-canvas"
         style={resolution ? { height: `${resolution[1]}px` } : undefined}
+        data-empty={resolution ? undefined: true}
         data-testid="replay-canvas"
-      />
+      >
+        {/*separate canva such that PixiJS and React don't add/remove elements from the same thing*/}
+      <div ref={containerRef} className="replay-canvas-mount"/>
+      {message && (
+        <p
+        className="replay-message"
+        data-state={message.state}
+        data-testid="replay-message"
+        role={message.state === "loading" ? "status" :"alert"}
+        >
+          {message.text}
+        </p>
+      )}
+      </div>
       <ReplayControls 
 //connect the controls
       playing={status?.state === PlaybackState.PLAYING}
@@ -146,6 +175,8 @@ export default function ReplayViewer({ gameId, recording = EMPTY_RECORDING }: Re
       // nothing left to play at the end, and nothing to play at all if the recording is empty
       canPlay={status !== null && status.state !== PlaybackState.ENDED}
       onSpeedChange={(speed) => controllerRef.current?.setSpeed(speed)}
+      //status stays null until a recording is drawn--> we keep the playback controls DISABLED (and greyed out for UI)
+      canChangeSpeed={status !== null}
       />
       </div>
       {/* Provides the user with a Guided Tutorial on how to use the playback replay viewer control components */}

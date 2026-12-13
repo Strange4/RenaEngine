@@ -5,6 +5,8 @@ import { ChevronRight, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward }
 import { PLAYBACK_SPEEDS } from "../viewer/replayController";
 import {useEffect, useRef, useState} from "react";
 
+//ADDED CHANGES FOR 2.9.3: when no recording, speed controls are disabled
+
 interface ReplayControlsProps {
   playing?: boolean;
   speed?: number; //default is 1x
@@ -13,6 +15,7 @@ interface ReplayControlsProps {
   canStepBackward?: boolean; //false disables step back, e.g. at the start of the recording
   canGoToStart?: boolean; //false disables go to start, e.g. already at the start of the recording
   canGoToEnd?: boolean; //false disables go to end, e.g. already at the end of the recording
+  canChangeSpeed?: boolean; //false disables the speed menu
   onPlay?: () => void;
   onPause?: () => void;
   onStepBackward?: () => void;
@@ -35,12 +38,13 @@ const formatSpeed = (speed: number) => `${speed}x`;
 //Speed selector is a dropdown menu containing the speed #x and the options
 interface SpeedMenuItem{
   speed: number;
+  disabled?: boolean;
   onSpeedChange?: (speed: number) => void;
 }
 
 //the speed menu has a triangle pointer just like on Youtube that points to the options
 //Returns the whole speed menu dropdown component with the options list and the triangle chevron
-function SpeedMenuDropdown({speed, onSpeedChange}: SpeedMenuItem){
+function SpeedMenuDropdown({speed, disabled=false, onSpeedChange}: SpeedMenuItem){
 
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null); //menu gets wrapped
@@ -73,7 +77,7 @@ function SpeedMenuDropdown({speed, onSpeedChange}: SpeedMenuItem){
 // TUTORIAL SCREEN: data-tutorial marks each element such that the text box matches on the display
   return(
     <div className="replay-speed" ref={menuRef} data-tutorial="speed">
-      <button type="button" className="replay-speed-button" aria-label={`Speed ${formatSpeed(speed)}`} aria-haspopup="menu" aria-expanded = {open} title="Playback speed"
+      <button type="button" className="replay-speed-button" aria-label={`Speed ${formatSpeed(speed)}`} aria-haspopup="menu" aria-expanded = {open} title="Playback speed" disabled={disabled}
       onClick={()=> setOpen((wasOpen) => !wasOpen)}>
 
         Speed {formatSpeed(speed)}
@@ -82,8 +86,8 @@ function SpeedMenuDropdown({speed, onSpeedChange}: SpeedMenuItem){
 
       </button>
 
-      {/* options menu list when open menu */}
-      {open && (
+      {/* options menu list when open menu IF IT'S NOT DISABLED*/}
+      {open && !disabled && (
         <div className="replay-speed-menu" role="menu" aria-label="Playback speed">
 
           {PLAYBACK_SPEEDS.map((choice) =>(
@@ -108,6 +112,7 @@ export default function ReplayControls({
   canStepBackward = true,
   canGoToStart = true,
   canGoToEnd = true,
+  canChangeSpeed = true,
   onPlay,
   onPause,
   onStepBackward,
@@ -140,7 +145,7 @@ export default function ReplayControls({
       <button type="button" aria-label="Step forward" title="Step forward" onClick={onStepForward} data-tutorial="step-forward" disabled={!canStepForward}>
         <RotateCw aria-hidden="true">{stepNumber}</RotateCw>
       </button>
-      <SpeedMenuDropdown speed={speed} onSpeedChange = {onSpeedChange} />
+      <SpeedMenuDropdown speed={speed} disabled={!canChangeSpeed} onSpeedChange = {onSpeedChange} />
     </div>
   );
 }
