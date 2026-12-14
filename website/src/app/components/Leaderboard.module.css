@@ -1,0 +1,45 @@
+/* AI contribution: Under 50%*/
+.empty {
+  margin: 0 0 1rem;
+  color: var(--dim);
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  padding: 0.6rem 0.55rem;
+  border-bottom: 0.1875rem dashed var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--orange);
+  font-family: var(--px);
+  font-size: 0.5625rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.rank {
+  font-family: var(--px);
+  font-size: 0.625rem;
+  color: var(--pink);
+}
