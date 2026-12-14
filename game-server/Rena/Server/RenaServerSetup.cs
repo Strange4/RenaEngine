@@ -32,11 +32,13 @@ internal static class RenaServerSetup
         builder.Services.AddSingleton(sp => new DockerClientConfiguration().CreateClient());
         builder.Services.AddSingleton<IDockerService>(sp =>
         {
-            // TODO #164 Make a factory for the BuildContextStrategies based on available languages
-            // Only using the default one for now
             var logger = sp.GetRequiredService<ILogger<DockerService>>();
             var client = sp.GetRequiredService<DockerClient>();
-            return new DockerService(client, logger);
+            IDockerBuildContextStrategy[] strategies =
+            [
+                .. DockerBuildContextStrategyFactory.CreateForAvailableLanguages().Select(factory => factory.CreateStrategy()),
+            ];
+            return new DockerService(client, logger, strategies);
         });
         builder.Services.AddSingleton<IMatchMaker<G, S, A>, MatchMaker<G, S, A>>();
         builder.Services.AddTransient<GameSocketHandler<G, S, A>>();

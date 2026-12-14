@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Rena.Server;
+using Rena.Server.DockerManager;
 
 namespace Rena.Tests.Integration;
 
@@ -62,6 +64,14 @@ public class EndpointTests
 
         var content = await response.Content.ReadAsStringAsync();
         Assert.That(content, Is.EqualTo("Hello World!"));
+    }
+
+    [Test]
+    public void DockerService_ResolvesWithAvailableLanguageStrategies()
+    {
+        IDockerService dockerService = _app.Services.GetRequiredService<IDockerService>();
+
+        Assert.That(dockerService, Is.TypeOf<DockerService>());
     }
 
     [Test]
