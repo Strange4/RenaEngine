@@ -10,10 +10,10 @@ public class PlayerState
     public int GridSize { get; init; } = 10;
 
     [DataMember(Order = 2)]
-    public List<Ship> Ships { get; init; } = [];
+    public List<ShipState> Ships { get; init; } = [];
 
     [DataMember(Order = 3)]
-    public List<Ship> SunkShips { get; init; } = [];
+    public List<ShipState> SunkShips { get; init; } = [];
 
     [DataMember(Order = 4)]
     public List<ShotRecord> ShotsFired { get; init; } = [];

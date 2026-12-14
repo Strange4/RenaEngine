@@ -4,7 +4,20 @@ using System.Runtime.Serialization;
 namespace BattleshipServer.Game.Models;
 
 [DataContract]
-public class Ship
+public class ShipPlacement
+{
+    [DataMember(Order = 1)]
+    public ShipName Name { get; init; } = ShipName.ShipNameUnknown;
+
+    [DataMember(Order = 2)]
+    public ShipOrientation Orientation { get; init; } = ShipOrientation.ShipOrientationUnknown;
+
+    [DataMember(Order = 3)]
+    public Coordinate StartCoordinate { get; init; } = new Coordinate();
+}
+
+[DataContract]
+public class ShipState
 {
     [DataMember(Order = 1)]
     public ShipName Name { get; init; } = ShipName.ShipNameUnknown;
@@ -16,20 +29,19 @@ public class Ship
     public Coordinate StartCoordinate { get; init; } = new Coordinate();
 
     [DataMember(Order = 4)]
-    public int Size
-    {
-        // We need to have an init; since Protobuf may want to deserialize this.
-        // when protobuf deserializes this it needs a setter (or init) to set the value that was in the message
-        // But we don't really want to deserialize this. And this must always be set to the size of the name of the ship
-#pragma warning disable CS9266
-        get => GetShipSize(this.Name);
-#pragma warning restore CS9266
-        init;
-    }
+    public int Size { get; init; }
+}
 
-    private static int GetShipSize(ShipName name)
-    {
-        return name switch
+public class Ship
+{
+    public ShipName Name { get; init; } = ShipName.ShipNameUnknown;
+
+    public ShipOrientation Orientation { get; init; } = ShipOrientation.ShipOrientationUnknown;
+
+    public Coordinate StartCoordinate { get; init; } = new Coordinate();
+
+    public int Size =>
+        this.Name switch
         {
             ShipName.Carrier => 5,
             ShipName.Battleship => 4,
@@ -38,7 +50,6 @@ public class Ship
             ShipName.Destroyer => 2,
             _ => 0,
         };
-    }
 
     public bool IsOutsideBoard(int boardSize)
     {

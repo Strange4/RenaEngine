@@ -16,7 +16,7 @@ public class PlaceShipsAction : PlayerAction
 {
     [ProtoMember(1)]
     [DataMember(Order = 1)]
-    public List<Ship> Ships { get; init; } = [];
+    public List<ShipPlacement> Ships { get; init; } = [];
 }
 
 [DataContract]
