@@ -36,7 +36,7 @@ export async function GET(request: NextRequest ,participantId: string) {
   } else {
     id = session.participantId;
   }
-  const stream = await createReadableStream(id, request.signal);;
+  const stream = await createReadableStream(id, request.signal);
 
   if (!stream) {
     return NextResponse.json(
