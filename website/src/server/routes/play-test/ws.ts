@@ -1,4 +1,4 @@
-// AI contribution: 50% or more AI-generated
+// AI contribution: Below 50% AI-generated
 import { getBearerToken } from "@/server/lib/session";
 import { isAdmin } from "@/shared/token";
 import { NextResponse } from "next/server";
