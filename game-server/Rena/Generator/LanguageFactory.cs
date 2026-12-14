@@ -5,6 +5,9 @@ namespace Rena.Generator;
 
 internal interface ILanguageFactory
 {
+    public static IReadOnlyList<ILanguageFactory> SupportedLanguageFactories { get; } =
+        Array.AsReadOnly<ILanguageFactory>([new TypeScriptLanguageFactory()]);
+
     public string LanguageName { get; }
 
     public IDockerBuildContextStrategy CreateBuildContextStrategy();

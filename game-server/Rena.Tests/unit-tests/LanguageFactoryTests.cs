@@ -6,12 +6,12 @@ namespace Rena.Tests.Unit;
 
 [TestFixture]
 [Category("Unit")]
-public class AbstractLanguageFactoryTests
+public class LanguageFactoryTests
 {
     [Test]
-    public void AvailableLanguageFactories_ContainsOnlySupportedLanguages()
+    public void SupportedLanguageFactories_ContainsOnlySupportedLanguages()
     {
-        IReadOnlyList<ILanguageFactory> factories = SDKBuilder.AvailableLanguageFactories();
+        IReadOnlyList<ILanguageFactory> factories = ILanguageFactory.SupportedLanguageFactories;
 
         Assert.That(factories.Select(factory => factory.LanguageName), Is.EqualTo(SDKBuilder.AvailableLanguageGenerators()));
         Assert.That(factories.Single(), Is.TypeOf<TypeScriptLanguageFactory>());
@@ -20,7 +20,7 @@ public class AbstractLanguageFactoryTests
     [Test]
     public void TypeScriptLanguageFactory_CreatesBuildContextStrategy()
     {
-        ILanguageFactory factory = SDKBuilder.AvailableLanguageFactories().Single();
+        ILanguageFactory factory = ILanguageFactory.SupportedLanguageFactories.Single();
         IDockerBuildContextStrategy strategy = factory.CreateBuildContextStrategy();
 
         Assert.That(factory, Is.TypeOf<TypeScriptLanguageFactory>());
@@ -34,7 +34,7 @@ public class AbstractLanguageFactoryTests
     {
         RenaOptions options = new() { TSProtoPath = "ts-proto" };
 
-        ILanguageSDKGenerator generator = SDKBuilder.AvailableLanguageFactories().Single().CreateSDKGenerator(options);
+        ILanguageSDKGenerator generator = ILanguageFactory.SupportedLanguageFactories.Single().CreateSDKGenerator(options);
 
         Assert.That(generator, Is.TypeOf<TypescriptSDKGenerator>());
         Assert.That(generator.LanguageName, Is.EqualTo(TypescriptSDKGenerator.LanguageName));

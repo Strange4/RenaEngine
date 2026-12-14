@@ -35,10 +35,10 @@ internal static class RenaServerSetup
         {
             var logger = sp.GetRequiredService<ILogger<DockerService>>();
             var client = sp.GetRequiredService<DockerClient>();
-            IDockerBuildContextStrategy[] strategies = SDKBuilder
-                .AvailableLanguageFactories()
-                .Select(factory => factory.CreateBuildContextStrategy())
-                .ToArray();
+            IDockerBuildContextStrategy[] strategies =
+            [
+                .. ILanguageFactory.SupportedLanguageFactories.Select(factory => factory.CreateBuildContextStrategy()),
+            ];
             return new DockerService(client, logger, strategies);
         });
         builder.Services.AddSingleton<IMatchMaker<G, S, A>, MatchMaker<G, S, A>>();
