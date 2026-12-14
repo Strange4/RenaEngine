@@ -14,6 +14,14 @@ public class ShipPlacement
 
     [DataMember(Order = 3)]
     public Coordinate StartCoordinate { get; init; } = new Coordinate();
+
+    public Ship ToShip() =>
+        new()
+        {
+            Name = this.Name,
+            Orientation = this.Orientation,
+            StartCoordinate = this.StartCoordinate,
+        };
 }
 
 [DataContract]
@@ -80,5 +88,37 @@ public class Ship
                 return false;
         }
         return true;
+    }
+
+    public ShipState ToShipState() =>
+        new()
+        {
+            Name = this.Name,
+            Orientation = this.Orientation,
+            Size = this.Size,
+            StartCoordinate = this.StartCoordinate,
+        };
+
+    public override bool Equals(object? other)
+    {
+        if (other is not Ship otherShip)
+            return false;
+        if (ReferenceEquals(this, otherShip))
+            return true;
+        return this.Name == otherShip.Name && this.Orientation == otherShip.Orientation && this.StartCoordinate == otherShip.StartCoordinate;
+    }
+
+    public static bool operator ==(Ship? left, Ship? right)
+    {
+        if (left is null)
+            return right is null;
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(Ship? left, Ship? right) => !(left == right);
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(this.Name, this.Orientation, this.StartCoordinate);
     }
 }

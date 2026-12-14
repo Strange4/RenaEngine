@@ -56,16 +56,7 @@ public class GameLogic
                 StartCoordinate = ship.StartCoordinate,
             }),
         ];
-        List<ShipState> sunkShips =
-        [
-            .. opponent.SunkShips.Select(ship => new ShipState()
-            {
-                Name = ship.Name,
-                Orientation = ship.Orientation,
-                Size = ship.Size,
-                StartCoordinate = ship.StartCoordinate,
-            }),
-        ];
+        List<ShipState> sunkShips = [.. opponent.SunkShips.Select(ship => ship.ToShipState())];
 
         return new PlayerState
         {
@@ -115,12 +106,7 @@ public class GameLogic
         List<Ship> validShips = new(ships.Count);
         foreach (ShipPlacement shipPlacement in ships)
         {
-            Ship ship = new()
-            {
-                Name = shipPlacement.Name,
-                Orientation = shipPlacement.Orientation,
-                StartCoordinate = shipPlacement.StartCoordinate,
-            };
+            Ship ship = shipPlacement.ToShip();
 
             if (ship.IsOutsideBoard(BoardSize))
                 return (PlacementResult.OutOfBounds, null);

@@ -9,7 +9,7 @@ namespace BattleshipServer.Tests.Unit;
 public class BattleshipRenderingTests
 {
     private BattleshipGame _game = null!;
-    private List<Ship> _validFleet = null!;
+    private List<ShipPlacement> _validFleet = null!;
 
     [SetUp]
     public void Setup()
@@ -18,11 +18,11 @@ public class BattleshipRenderingTests
         // csharpier-ignore
         _validFleet =
         [
-            new Ship{Name = ShipName.Carrier,StartCoordinate = new Coordinate { X = 0, Y = 0 },Orientation = ShipOrientation.Horizontal,},
-            new Ship{Name = ShipName.Battleship,StartCoordinate = new Coordinate { X = 0, Y = 1 },Orientation = ShipOrientation.Horizontal,},
-            new Ship{Name = ShipName.Cruiser,StartCoordinate = new Coordinate { X = 0, Y = 2 },Orientation = ShipOrientation.Horizontal,},
-            new Ship{Name = ShipName.Submarine,StartCoordinate = new Coordinate { X = 0, Y = 3 },Orientation = ShipOrientation.Horizontal,},
-            new Ship{Name = ShipName.Destroyer,StartCoordinate = new Coordinate { X = 0, Y = 4 },Orientation = ShipOrientation.Vertical,},
+            new ShipPlacement{Name = ShipName.Carrier,StartCoordinate = new Coordinate { X = 0, Y = 0 },Orientation = ShipOrientation.Horizontal,},
+            new ShipPlacement{Name = ShipName.Battleship,StartCoordinate = new Coordinate { X = 0, Y = 1 },Orientation = ShipOrientation.Horizontal,},
+            new ShipPlacement{Name = ShipName.Cruiser,StartCoordinate = new Coordinate { X = 0, Y = 2 },Orientation = ShipOrientation.Horizontal,},
+            new ShipPlacement{Name = ShipName.Submarine,StartCoordinate = new Coordinate { X = 0, Y = 3 },Orientation = ShipOrientation.Horizontal,},
+            new ShipPlacement{Name = ShipName.Destroyer,StartCoordinate = new Coordinate { X = 0, Y = 4 },Orientation = ShipOrientation.Vertical,},
         ];
     }
 
