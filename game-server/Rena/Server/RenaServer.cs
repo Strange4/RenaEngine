@@ -20,6 +20,9 @@ public class RenaServer<G, S, A>
 
     public static async Task<RenaServer<G, S, A>> Create(string[] args)
     {
+        if (File.Exists("../../.env"))
+            DotNetEnv.Env.Load("../../.env");
+
         var builder = WebApplication.CreateBuilder(args);
 
         var options = builder.SetRenaServices<G, S, A>();

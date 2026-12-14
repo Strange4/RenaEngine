@@ -15,6 +15,14 @@
           "Newtonsoft.Json": "13.0.1"
         }
       },
+      "DotNetEnv": {
+        "type": "Transitive",
+        "resolved": "3.2.0",
+        "contentHash": "2q+PD+aJcRW9QuRcIv4F8WbvEDxI6cwxzZJec2i45cBY4cAKCAoW4ZPkApJ7H82wr6Yfmxx/0kb1nLnRmZrGZA==",
+        "dependencies": {
+          "Superpower": "3.0.0"
+        }
+      },
       "LanguageExt.Core": {
         "type": "Transitive",
         "resolved": "4.4.9",
@@ -59,11 +67,17 @@
           "protobuf-net.Core": "3.4.30"
         }
       },
+      "Superpower": {
+        "type": "Transitive",
+        "resolved": "3.0.0",
+        "contentHash": "bjKbAYWePooCAvPxQq+3KnmcLfRggMyRoXmtBMlmCG71bdwBHrO6rmRJ2DRIodg5aztNcxeZXBUVWT+H+MZUhw=="
+      },
       "rena": {
         "type": "Project",
         "dependencies": {
           "AsyncAwaitBestPractices": "[10.0.0, )",
           "Docker.DotNet": "[3.125.15, )",
+          "DotNetEnv": "[3.2.0, )",
           "LanguageExt.Core": "[4.4.9, )",
           "Moserware.Skills": "[1.0.0.1, )",
           "protobuf-net": "[3.4.30, )",
