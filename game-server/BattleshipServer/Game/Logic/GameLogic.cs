@@ -46,16 +46,7 @@ public class GameLogic
         Player opponent = this.GetOpponent(playerNumber);
         bool isWinner = playerNumber == 1 ? this.IsPlayer1Winner : !this.IsPlayer1Winner;
 
-        List<ShipState> ships =
-        [
-            .. player.PlacedShips.Select(ship => new ShipState()
-            {
-                Name = ship.Name,
-                Orientation = ship.Orientation,
-                Size = ship.Size,
-                StartCoordinate = ship.StartCoordinate,
-            }),
-        ];
+        List<ShipState> ships = [ .. player.PlacedShips.Select(ship => ship.ToShipState())];
         List<ShipState> sunkShips = [.. opponent.SunkShips.Select(ship => ship.ToShipState())];
 
         return new PlayerState
