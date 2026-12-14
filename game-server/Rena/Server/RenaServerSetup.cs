@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
+using Rena.Generator;
 using Rena.Server.DockerManager;
 using Rena.Server.GameSockets;
 using Rena.Server.Rendering;
@@ -34,10 +35,10 @@ internal static class RenaServerSetup
         {
             var logger = sp.GetRequiredService<ILogger<DockerService>>();
             var client = sp.GetRequiredService<DockerClient>();
-            IDockerBuildContextStrategy[] strategies =
-            [
-                .. DockerBuildContextStrategyFactory.CreateForAvailableLanguages().Select(factory => factory.CreateStrategy()),
-            ];
+            IDockerBuildContextStrategy[] strategies = SDKBuilder
+                .AvailableLanguageFactories()
+                .Select(factory => factory.CreateBuildContextStrategy())
+                .ToArray();
             return new DockerService(client, logger, strategies);
         });
         builder.Services.AddSingleton<IMatchMaker<G, S, A>, MatchMaker<G, S, A>>();
