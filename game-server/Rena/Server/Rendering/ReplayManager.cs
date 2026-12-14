@@ -17,8 +17,7 @@ public class ReplayManager : IReplayManager
 
     public ReplayManager(IOptions<RenaOptions> renaOptions)
     {
-        _replayPath = Path.GetFullPath(renaOptions.Value.ReplayPath);
-        Directory.CreateDirectory(_replayPath);
+        _replayPath = Path.GetFullPath(renaOptions.Value.ReplaysDirectory);
     }
 
     public string? GetReplayPath(string replayId)
@@ -32,6 +31,9 @@ public class ReplayManager : IReplayManager
 
     public async Task<string> SaveReplayAsync(string replayId, List<RenderableChange> changes, CancellationToken ct)
     {
+        if (!Directory.Exists(_replayPath))
+            Directory.CreateDirectory(_replayPath);
+
         // A replay file is generated for each completed game.
         string replayPath = Path.Combine(_replayPath, replayId);
         using (FileStream fs = new(replayPath, FileMode.Create, FileAccess.Write, FileShare.None))
