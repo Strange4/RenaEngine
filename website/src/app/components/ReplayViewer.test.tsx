@@ -409,4 +409,105 @@ describe("ReplayViewer", () => {
       errorSpy.mockRestore();
     }
   });
+  //AI helped with the writing of the tests
+  it("shows the message in the middle of the canvas area", () => {
+    mockGetInitialScene.mockReturnValue(new Promise(() => undefined));
+
+    render(<ReplayViewer gameId="1" message={{ state: "loading", text: "Loading replay..." }} />);
+
+    const message = screen.getByRole("status");
+    expect(message).toHaveTextContent("Loading replay...");
+    expect(message).toHaveAttribute("data-state", "loading");
+    expect(screen.getByTestId("replay-canvas")).toContainElement(message);
+  });
+
+  it("announces error messages as alerts", () => {
+    mockGetInitialScene.mockReturnValue(new Promise(() => undefined));
+
+    render(<ReplayViewer gameId="1" message={{ state: "not-found", text: "Replay not found" }} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Replay not found");
+  });
+
+  it("shows no message when there is none", () => {
+    render(<ReplayViewer gameId="1" />);
+
+    expect(screen.queryByTestId("replay-message")).not.toBeInTheDocument();
+  });
+
+  it("holds a placeholder space until the scene is drawn, then uses the scene's height", async () => {
+    let resolveScene!: (scene: unknown) => void;
+    mockGetInitialScene.mockReturnValueOnce(new Promise((resolve) => { resolveScene = resolve; }));
+
+    render(<ReplayViewer gameId="1" recording={[FIRST]} />);
+    const canvas = screen.getByTestId("replay-canvas");
+    expect(canvas).toHaveAttribute("data-empty");
+
+    await act(async () => resolveScene({ setup: TEST_SETUP, renderables: [map, ship] }));
+
+    await waitFor(() => expect(canvas).not.toHaveAttribute("data-empty"));
+    expect(canvas).toHaveStyle({ height: "200px" });
+  });
+
+  it("tells the loader when the recording cannot be drawn", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      mockGetInitialScene.mockRejectedValueOnce(new Error("no map"));
+      const onLoadError = jest.fn();
+
+      render(<ReplayViewer gameId="1" onLoadError={onLoadError} />);
+
+      await waitFor(() => expect(onLoadError).toHaveBeenCalledTimes(1));
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("does not report a failure after it was unmounted", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      let rejectScene!: (error: Error) => void;
+      mockGetInitialScene.mockReturnValueOnce(new Promise((_, reject) => { rejectScene = reject; }));
+      const onLoadError = jest.fn();
+
+      const { unmount } = render(<ReplayViewer gameId="1" onLoadError={onLoadError} />);
+      unmount();
+      await act(async () => rejectScene(new Error("no map")));
+
+      expect(errorSpy).toHaveBeenCalled();
+      expect(onLoadError).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("keeps every control disabled when the recording cannot be drawn", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      mockGetInitialScene.mockRejectedValueOnce(new Error("no map"));
+      const onLoadError = jest.fn();
+
+      render(<ReplayViewer gameId="1" onLoadError={onLoadError} />);
+      await waitFor(() => expect(onLoadError).toHaveBeenCalled());
+
+      for (const name of ["Step back", "Go to start", "Play", "Go to end", "Step forward", "Speed 1x"]) {
+        expect(screen.getByRole("button", { name })).toBeDisabled();
+      }
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("disables the speed menu until the replay has loaded", async () => {
+    let resolveScene!: (scene: unknown) => void;
+    mockGetInitialScene.mockReturnValueOnce(new Promise((resolve) => { resolveScene = resolve; }));
+
+    render(<ReplayViewer gameId="1" recording={[FIRST]} />);
+    const speed = screen.getByRole("button", { name: "Speed 1x" });
+    expect(speed).toBeDisabled();
+
+    await act(async () => resolveScene({ setup: TEST_SETUP, renderables: [map, ship] }));
+
+    await waitFor(() => expect(speed).toBeEnabled());
+  });
 });

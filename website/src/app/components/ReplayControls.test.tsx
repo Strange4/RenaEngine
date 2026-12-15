@@ -142,4 +142,13 @@ describe("speed menu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("disables the speed menu when it can't change speed", () => {
+    render(<ReplayControls canChangeSpeed={false} />);
+
+    const button = screen.getByRole("button", { name: "Speed 1x" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
 });
