@@ -137,9 +137,9 @@ public class BattleshipPlayerActionTests
         Assert.That(state.IsPlacementPhase, Is.True);
         Assert.That(state.IsGameOver, Is.False);
         Assert.That(state.IsWinner, Is.False);
-        Assert.That(state.Ships, Is.Empty);
+        Assert.That(state.MyShips, Is.Empty);
         Assert.That(state.ShotsFired, Is.Empty);
-        Assert.That(state.SunkShips, Is.Empty);
+        Assert.That(state.SunkOpponentShips, Is.Empty);
     }
 
     [Test]
@@ -153,7 +153,7 @@ public class BattleshipPlayerActionTests
 
         Assert.That(statePlayer1.IsPlacementPhase, Is.False);
         Assert.That(statePlayer2.IsPlacementPhase, Is.False);
-        Assert.That(statePlayer1.Ships, Has.Count.EqualTo(5));
+        Assert.That(statePlayer1.MyShips, Has.Count.EqualTo(5));
     }
 
     [Test]
@@ -180,7 +180,7 @@ public class BattleshipPlayerActionTests
         Assert.That(statePlayer2.IsGameOver, Is.True);
         Assert.That(statePlayer1.IsWinner, Is.True);
         Assert.That(statePlayer2.IsWinner, Is.False);
-        Assert.That(statePlayer1.SunkShips, Has.Count.EqualTo(5));
+        Assert.That(statePlayer1.SunkOpponentShips, Has.Count.EqualTo(5));
         Assert.That(_gameLogic.TurnCount, Is.EqualTo(201));
     }
 

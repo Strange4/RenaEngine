@@ -24,20 +24,8 @@ async function websocketURL(): Promise<URL> {
   if (!response.ok) {
     throw new Error(`Could not get game server URL (${response.status})`);
   }
-
-  const result: unknown = await response.json();
-  if (
-    typeof result !== "object" ||
-    result === null
-  ) {
-    throw new Error("The website returned an invalid game server URL");
-  }
-  const resultURL = (result as ({ url: string })).url;
-
-  if (typeof resultURL !== "string") {
-    throw new Error("The website returned an invalid game server URL");
-  }
-  return new URL(resultURL);
+  const result = await response.json();
+  return new URL(result.url);
 }
 
 async function connectToTestGame(): Promise<void> {
