@@ -8,6 +8,7 @@ const mockGetSession = jest.fn();
 const mockUpdateFeatureSetting = jest.fn();
 const adminToken = "ADMIN-secret";
 const originalAdminToken = process.env.ADMIN_TOKEN;
+const originalLocalAdminMode = process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES;
 
 jest.mock("@/server/lib/session", () => ({
   getSession: () => mockGetSession(),
@@ -33,15 +34,19 @@ beforeEach(() => {
   mockGetSession.mockReset();
   mockUpdateFeatureSetting.mockReset();
   process.env.ADMIN_TOKEN = adminToken;
+  delete process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES;
 });
 
 afterEach(() => {
   if (originalAdminToken === undefined) delete process.env.ADMIN_TOKEN;
   else process.env.ADMIN_TOKEN = originalAdminToken;
+  if (originalLocalAdminMode === undefined) delete process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES;
+  else process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES = originalLocalAdminMode;
 });
 
 describe("PUT /api/settings/features/[featureKey]", () => {
-  it("rejects logged-out visitors", async () => {
+  it.each(["false", "true"])("rejects logged-out visitors (local admin mode: %s)", async (mode) => {
+    process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES = mode;
     mockGetSession.mockResolvedValue(null);
 
     const response = await putSetting({ enabled: true });
@@ -50,7 +55,8 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 
-  it("rejects participants", async () => {
+  it.each(["false", "true"])("rejects participants (local admin mode: %s)", async (mode) => {
+    process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES = mode;
     mockGetSession.mockResolvedValue({
       role: "participant",
       participantId: 42,
@@ -81,7 +87,20 @@ describe("PUT /api/settings/features/[featureKey]", () => {
     expect(mockUpdateFeatureSetting).not.toHaveBeenCalled();
   });
 
-  it("blocks updates when no admin credential is configured", async () => {
+  it("allows an admin session with a different token in local admin mode", async () => {
+    process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES = "true";
+    mockGetSession.mockResolvedValue({ role: "admin", token: "ADMIN-anything" });
+    mockUpdateFeatureSetting.mockResolvedValue({ enabled: true });
+
+    const response = await putSetting({ enabled: true }, "submissions-paused");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ enabled: true });
+    expect(mockUpdateFeatureSetting).toHaveBeenCalledWith("submissions-paused", true);
+  });
+
+  it.each(["false", "true"])("requires a backend credential (local admin mode: %s)", async (mode) => {
+    process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES = mode;
     mockGetSession.mockResolvedValue({ role: "admin", token: adminToken });
     delete process.env.ADMIN_TOKEN;
 

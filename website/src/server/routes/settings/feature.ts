@@ -18,11 +18,13 @@ export async function PUT(request: Request, featureKey: string) {
   if (!adminToken) {
     return NextResponse.json({ error: "Could not update the game server setting" }, { status: 502 });
   }
-  // The admin role in the session only attests to the cookie format.
-  const supplied = Buffer.from(session.token);
-  const expected = Buffer.from(adminToken);
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-    return NextResponse.json({ error: "Access denied" }, { status: 403 });
+  // Only the local Docker mode accepts the admin role without verifying the token.
+  if (process.env.RENA_LOCAL_ADMIN_FEATURE_UPDATES !== "true") {
+    const supplied = Buffer.from(session.token);
+    const expected = Buffer.from(adminToken);
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
   }
   if (!isFeatureKey(featureKey)) {
     return NextResponse.json({ error: "Unknown feature" }, { status: 404 });
