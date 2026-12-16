@@ -1,5 +1,6 @@
 // AI contribution: Below 50% AI-generated
 import { getBearerToken } from "@/server/lib/session";
+import { isRegisteredParticipant } from "@/server/lib/user-store";
 import { isAdmin } from "@/shared/token";
 import { NextResponse } from "next/server";
 
@@ -21,15 +22,34 @@ export function playTestWebSocketUrl(playerId: number): string | null {
 
 export async function GET() {
   const session = await getBearerToken();
+
   if (!session) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+
   if (isAdmin(session)) {
     return NextResponse.json(
       { error: "Only participants can play test games" },
       { status: 403 },
     );
   }
+
+  // The session cookie only proves its format, so confirm the token is registered.
+  let registered: boolean;
+  try {
+    registered = isRegisteredParticipant(session.participantId, session.token);
+  } catch (error) {
+    console.error("Could not verify the participant token", error);
+    return NextResponse.json(
+      { error: "Could not verify your session" },
+      { status: 503 },
+    );
+  }
+
+  if (!registered) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
   // TODO #275: Use actual websockets instead of just sending the url
   const url = playTestWebSocketUrl(session.participantId);
   if (!url) {
