@@ -11,6 +11,7 @@
     <!-- Packages -->
     <PackageReference Include="AsyncAwaitBestPractices" Version="10.0.0" />
     <PackageReference Include="Docker.DotNet" Version="3.125.15" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
     <PackageReference Include="LanguageExt.Core" Version="4.4.9" />
     <PackageReference Include="Moserware.Skills" Version="1.0.0.1" NoWarn="NU1701" />
     <PackageReference Include="protobuf-net" Version="3.4.30" />

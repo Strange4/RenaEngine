@@ -414,12 +414,4 @@ public class GameRoomTests
 
         watcher.Received(1).SetCurrentRenderables(Arg.Any<List<GameRenderable>>());
     }
-
-    [Test]
-    public void RenaOptions_TurnTimeout_DefaultsToMilliseconds()
-    {
-        var options = new RenaOptions();
-
-        Assert.That(options.TurnTimeoutMilliseconds, Is.EqualTo(400));
-    }
 }

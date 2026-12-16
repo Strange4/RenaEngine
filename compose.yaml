@@ -5,13 +5,17 @@ services:
       context: ./game-server
       dockerfile: ./docker/game-server.Dockerfile
       args:
-        RenaOptions__TSProtoPath: ${RenaOptions__TSProtoPath:-/sdk-tools/node_modules/ts-proto/protoc-gen-ts_proto}
-        RenaOptions__GenerationDirectory: ${RenaOptions__GenerationDirectory:-/sdks}
+        RenaOptions__GenerationDirectory: ${RenaOptions__GenerationDirectory:-./sdks}
+        GAME_NAME: ${GAME_NAME:-BattleshipServer}
     environment:
       RenaOptions__TSProtoPath: ${RenaOptions__TSProtoPath:-/unused}
-      RenaOptions__GenerationDirectory: ${RenaOptions__GenerationDirectory:-/sdks}
+      RenaOptions__GenerationDirectory: ${RenaOptions__GenerationDirectory:-./sdks}
       RenaOptions__ServerPort: ${RenaOptions__ServerPort:-5000}
       RenaOptions__AdminToken: ${ADMIN_TOKEN:-ADMIN-change-me}
+      RenaOptions__ReplaysDirectory: ${RenaOptions__ReplaysDirectory:-./replays}
+      RenaOptions__UploadsDirectory: ${RenaOptions__UploadsDirectory:-./uploads}
+      RenaOptions__HouseBotZipPath: ${RenaOptions__HouseBotZipPath:-./HouseBot/typescript_bot.zip}
+
       RenaOptions__Features__test-feature: ${TEST_FEATURE_ENABLED:-false}
       RenaOptions__Features__sdk-downloads: ${SDK_DOWNLOADS_ENABLED:-false}
       RenaOptions__Features__submissions-paused: ${SUBMISSIONS_PAUSED:-false}
@@ -21,8 +25,8 @@ services:
       - game-server-network
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    group_add: #needed for docker socket to be usable
-      - "0"
+    group_add:
+      - "${DOCKER_GID:?'Set DOCKER_GID in your .env file'}"
 
   website:
     build:

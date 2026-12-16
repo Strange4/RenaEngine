@@ -46,11 +46,14 @@ public class GameLogic
         Player opponent = this.GetOpponent(playerNumber);
         bool isWinner = playerNumber == 1 ? this.IsPlayer1Winner : !this.IsPlayer1Winner;
 
+        List<ShipState> myShips = [.. player.PlacedShips.Select(ship => ship.ToShipState())];
+        List<ShipState> sunkOppShips = [.. opponent.SunkShips.Select(ship => ship.ToShipState())];
+
         return new PlayerState
         {
             GridSize = BoardSize,
-            Ships = player.PlacedShips,
-            SunkShips = opponent.SunkShips,
+            MyShips = myShips,
+            SunkOpponentShips = sunkOppShips,
             ShotsFired = player.ShotsFired,
             IsGameOver = this.IsGameOver,
             IsWinner = isWinner && this.IsGameOver,
@@ -62,7 +65,7 @@ public class GameLogic
 
     internal Player GetOpponent(int playerNumber) => playerNumber == 1 ? this.Player2 : this.Player1;
 
-    internal static PlacementResult ValidateFleetComposition(List<Ship> ships)
+    internal static PlacementResult ValidateFleetComposition(List<ShipPlacement> ships)
     {
         if (ships.Count != 5)
             return PlacementResult.InvalidFleetSize;
@@ -84,17 +87,20 @@ public class GameLogic
         return (y * BoardSize) + x;
     }
 
-    internal static PlacementResult ValidateShipPlacement(List<Ship> ships)
+    internal static (PlacementResult, List<Ship>?) ValidateShipPlacement(List<ShipPlacement> ships)
     {
         bool[] isOccupied = new bool[BoardSize * BoardSize];
         PlacementResult fleetResult = ValidateFleetComposition(ships);
         if (fleetResult != PlacementResult.Success)
-            return fleetResult;
+            return (fleetResult, null);
 
-        foreach (Ship ship in ships)
+        List<Ship> validShips = new(ships.Count);
+        foreach (ShipPlacement shipPlacement in ships)
         {
+            Ship ship = shipPlacement.ToShip();
+
             if (ship.IsOutsideBoard(BoardSize))
-                return PlacementResult.OutOfBounds;
+                return (PlacementResult.OutOfBounds, null);
 
             bool isHorizontal = ship.Orientation == ShipOrientation.Horizontal;
             int x = ship.StartCoordinate.X;
@@ -105,22 +111,24 @@ public class GameLogic
             {
                 int index = isHorizontal ? GetIndex(x + j, y) : GetIndex(x, y + j);
                 if (isOccupied[index])
-                    return PlacementResult.Overlapping;
+                    return (PlacementResult.Overlapping, null);
                 isOccupied[index] = true;
             }
+            validShips.Add(ship);
         }
-        return PlacementResult.Success;
+        return (PlacementResult.Success, validShips);
     }
 
-    internal PlacementResult ProcessShipPlacement(int playerNumber, List<Ship> ships)
+    internal PlacementResult ProcessShipPlacement(int playerNumber, List<ShipPlacement> ships)
     {
         Player player = this.GetPlayer(playerNumber);
         if (player.PlacedShips.Count > 0)
             return PlacementResult.AlreadyPlaced;
-        PlacementResult result = ValidateShipPlacement(ships);
+        (PlacementResult result, List<Ship>? validShips) = ValidateShipPlacement(ships);
+
         if (result == PlacementResult.Success)
         {
-            player.PlacedShips.AddRange(ships);
+            player.PlacedShips.AddRange(validShips!);
             this.TurnCount++;
         }
         return result;

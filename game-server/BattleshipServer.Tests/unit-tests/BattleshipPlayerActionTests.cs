@@ -8,8 +8,8 @@ namespace BattleshipServer.Tests.Unit;
 public class BattleshipPlayerActionTests
 {
     private GameLogic _gameLogic;
-    private List<Ship> _validFleet1;
-    private List<Ship> _validFleet2;
+    private List<ShipPlacement> _validFleet1;
+    private List<ShipPlacement> _validFleet2;
 
     [SetUp]
     public void Setup()
@@ -19,21 +19,21 @@ public class BattleshipPlayerActionTests
         // csharpier-ignore
         _validFleet1 =
         [
-            new Ship { Name = ShipName.Carrier,    StartCoordinate = new Coordinate { X = 1, Y = 1 }, Orientation = ShipOrientation.Horizontal, },
-            new Ship { Name = ShipName.Battleship, StartCoordinate = new Coordinate { X = 1, Y = 0 }, Orientation = ShipOrientation.Horizontal, },
-            new Ship { Name = ShipName.Cruiser,    StartCoordinate = new Coordinate { X = 5, Y = 0 }, Orientation = ShipOrientation.Horizontal, },
-            new Ship { Name = ShipName.Submarine,  StartCoordinate = new Coordinate { X = 3, Y = 2 }, Orientation = ShipOrientation.Horizontal, },
-            new Ship { Name = ShipName.Destroyer,  StartCoordinate = new Coordinate { X = 8, Y = 9 }, Orientation = ShipOrientation.Horizontal, },
+            new ShipPlacement { Name = ShipName.Carrier,    StartCoordinate = new Coordinate { X = 1, Y = 1 }, Orientation = ShipOrientation.Horizontal, },
+            new ShipPlacement { Name = ShipName.Battleship, StartCoordinate = new Coordinate { X = 1, Y = 0 }, Orientation = ShipOrientation.Horizontal, },
+            new ShipPlacement { Name = ShipName.Cruiser,    StartCoordinate = new Coordinate { X = 5, Y = 0 }, Orientation = ShipOrientation.Horizontal, },
+            new ShipPlacement { Name = ShipName.Submarine,  StartCoordinate = new Coordinate { X = 3, Y = 2 }, Orientation = ShipOrientation.Horizontal, },
+            new ShipPlacement { Name = ShipName.Destroyer,  StartCoordinate = new Coordinate { X = 8, Y = 9 }, Orientation = ShipOrientation.Horizontal, },
         ];
 
         // csharpier-ignore
         _validFleet2 =
         [
-            new Ship { Name = ShipName.Carrier,    StartCoordinate = new Coordinate { X = 0, Y = 0 }, Orientation = ShipOrientation.Vertical, },
-            new Ship { Name = ShipName.Battleship, StartCoordinate = new Coordinate { X = 1, Y = 0 }, Orientation = ShipOrientation.Vertical, },
-            new Ship { Name = ShipName.Cruiser,    StartCoordinate = new Coordinate { X = 2, Y = 0 }, Orientation = ShipOrientation.Vertical, },
-            new Ship { Name = ShipName.Submarine,  StartCoordinate = new Coordinate { X = 3, Y = 0 }, Orientation = ShipOrientation.Vertical, },
-            new Ship { Name = ShipName.Destroyer,  StartCoordinate = new Coordinate { X = 9, Y = 8 }, Orientation = ShipOrientation.Vertical, },
+            new ShipPlacement { Name = ShipName.Carrier,    StartCoordinate = new Coordinate { X = 0, Y = 0 }, Orientation = ShipOrientation.Vertical, },
+            new ShipPlacement { Name = ShipName.Battleship, StartCoordinate = new Coordinate { X = 1, Y = 0 }, Orientation = ShipOrientation.Vertical, },
+            new ShipPlacement { Name = ShipName.Cruiser,    StartCoordinate = new Coordinate { X = 2, Y = 0 }, Orientation = ShipOrientation.Vertical, },
+            new ShipPlacement { Name = ShipName.Submarine,  StartCoordinate = new Coordinate { X = 3, Y = 0 }, Orientation = ShipOrientation.Vertical, },
+            new ShipPlacement { Name = ShipName.Destroyer,  StartCoordinate = new Coordinate { X = 9, Y = 8 }, Orientation = ShipOrientation.Vertical, },
         ];
     }
 
@@ -137,9 +137,9 @@ public class BattleshipPlayerActionTests
         Assert.That(state.IsPlacementPhase, Is.True);
         Assert.That(state.IsGameOver, Is.False);
         Assert.That(state.IsWinner, Is.False);
-        Assert.That(state.Ships, Is.Empty);
+        Assert.That(state.MyShips, Is.Empty);
         Assert.That(state.ShotsFired, Is.Empty);
-        Assert.That(state.SunkShips, Is.Empty);
+        Assert.That(state.SunkOpponentShips, Is.Empty);
     }
 
     [Test]
@@ -153,7 +153,7 @@ public class BattleshipPlayerActionTests
 
         Assert.That(statePlayer1.IsPlacementPhase, Is.False);
         Assert.That(statePlayer2.IsPlacementPhase, Is.False);
-        Assert.That(statePlayer1.Ships, Has.Count.EqualTo(5));
+        Assert.That(statePlayer1.MyShips, Has.Count.EqualTo(5));
     }
 
     [Test]
@@ -180,7 +180,7 @@ public class BattleshipPlayerActionTests
         Assert.That(statePlayer2.IsGameOver, Is.True);
         Assert.That(statePlayer1.IsWinner, Is.True);
         Assert.That(statePlayer2.IsWinner, Is.False);
-        Assert.That(statePlayer1.SunkShips, Has.Count.EqualTo(5));
+        Assert.That(statePlayer1.SunkOpponentShips, Has.Count.EqualTo(5));
         Assert.That(_gameLogic.TurnCount, Is.EqualTo(201));
     }
 

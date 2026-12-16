@@ -1,7 +1,7 @@
 // AI contribution: No substantial AI-generated code
 import {
   Coordinate,
-  Ship,
+  ShipPlacement,
   ShipName,
   ShipOrientation,
   ShotResult
@@ -16,8 +16,8 @@ let nextShotOffset = 1;
 
 
 
-export const URL = "PUT THE URL HERE";
-export const PLAYER_TOKEN = "PUT THE PLAYER TOKEN HERE";
+export const URL = "DOESN'T MATTER";
+export const PLAYER_TOKEN = "HOUSE-BOT";
 // If you want to be able to see your bot play the game, then set the turn delay here in ms
 export const TURN_DELAY = 500;
 
@@ -25,7 +25,7 @@ export default async function Play(state: State): Promise<Action> {
   // Play the game!
   if (state.IsPlacementPhase) {
     availableShots = Array.from({length: state.GridSize * state.GridSize}, (_, i) => i);
-    const ships: Ship[] = [];
+    const ships: ShipPlacement[] = [];
     // Build a 1D array of all each available choice for easy randomizing
     const spots = Array.from({length: state.GridSize * state.GridSize}, (_, i) => i);
     const orientations = [ShipOrientation.Horizontal, ShipOrientation.Vertical];
@@ -36,7 +36,7 @@ export default async function Play(state: State): Promise<Action> {
       let x : number;
       let y : number;
       let neededSpots : number[];
-      
+
       do {
         orientation = orientations[Math.floor(Math.random() * orientations.length)];
         startSpot = spots[Math.floor(Math.random() * spots.length)];
@@ -53,7 +53,7 @@ export default async function Play(state: State): Promise<Action> {
       } while (!isValid);
 
       // add the action
-      ships.push({Name: ship[0], StartCoordinate: {X: x, Y: y}, Orientation: orientation, Size: ship[1]});
+      ships.push({Name: ship[0], StartCoordinate: {X: x, Y: y}, Orientation: orientation});
       //remove the spots
       neededSpots.forEach(spot => {
         if (orientation == ShipOrientation.Horizontal) {
@@ -65,7 +65,7 @@ export default async function Play(state: State): Promise<Action> {
 
     });
     const action = {
-      
+
       PlaceShipsAction: {
         Ships: ships,
       },
@@ -84,7 +84,7 @@ export default async function Play(state: State): Promise<Action> {
   }
 
   if (isInSinkingMode) {
-    
+
     if (lastShot.Result == ShotResult.Sunk) {
       isInSinkingMode = false;
       direction = 0;
@@ -117,7 +117,7 @@ export default async function Play(state: State): Promise<Action> {
         }
 
         isValid = x < state.GridSize && y < state.GridSize && binarySearch(availableShots,y * state.GridSize + x) != -1;
-        
+
       } while (!isValid && isInSinkingMode);
     }
   }
@@ -126,7 +126,7 @@ export default async function Play(state: State): Promise<Action> {
     let randomShot = availableShots[Math.floor(Math.random() * availableShots.length)];
     x = randomShot % state.GridSize;
     y = Math.floor(randomShot / state.GridSize);
-  } 
+  }
 
   availableShots.splice(binarySearch(availableShots,y! * state.GridSize + x!), 1);
   const action: Action = {

@@ -13,8 +13,8 @@ on:
       - ".github/workflows/server-test-ci.yaml"
 
 jobs:
-  test:
-    name: Test
+  Game-Server-Tests:
+    name: Game Server Tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,3 +48,18 @@ jobs:
           fail_ci_if_error: true
           files: ./*.Tests/TestResults/*/coverage.opencover.xml
           flags: game-server
+
+  Build-Docker-Test:
+    name: Build Docker Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build game-server image
+        env:
+          DOCKER_GID: "123"
+        run: docker compose build game-server

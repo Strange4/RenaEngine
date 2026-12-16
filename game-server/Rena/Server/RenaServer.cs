@@ -20,6 +20,9 @@ public class RenaServer<G, S, A>
 
     public static async Task<RenaServer<G, S, A>> Create(string[] args)
     {
+        if (File.Exists("../../.env"))
+            DotNetEnv.Env.Load("../../.env");
+
         var builder = WebApplication.CreateBuilder(args);
 
         var options = builder.SetRenaServices<G, S, A>();
@@ -32,7 +35,7 @@ public class RenaServer<G, S, A>
         {
             // TODO (#164) see if we have the docker in docker setup done
             var matchMaker = scope.ServiceProvider.GetRequiredService<IMatchMaker<G, S, A>>();
-            await matchMaker.BuildHostBotImage("host-bot-image-id", options.HostBotZipPath, options.HostBotDockerfile, "typescript");
+            await matchMaker.BuildHostBotImage("host-bot-image-id", options.HouseBotZipPath, options.HouseBotDockerfile, "typescript");
         }
 
         app.UseWebSockets();

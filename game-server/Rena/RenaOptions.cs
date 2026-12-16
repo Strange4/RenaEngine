@@ -8,7 +8,7 @@ public record class RenaOptions
     public const string SectionName = "RenaOptions";
     internal const string SubmissionsPausedFeatureKey = "submissions-paused";
 
-    public int ServerPort { get; set; } = 3000;
+    public int ServerPort { get; set; } = 5000;
 
     [Required]
 #pragma warning disable CS8618
@@ -21,7 +21,6 @@ public record class RenaOptions
 
     public uint MaxZipFileSizeBytes { get; set; } = 1 << 23; // 8 MiB
 
-    [Required]
     public string AdminToken { get; set; } = "ADMIN-change-me";
 
     public Dictionary<string, bool> Features { get; set; } =
@@ -32,18 +31,14 @@ public record class RenaOptions
             [SubmissionsPausedFeatureKey] = false,
         };
 
-    [Required]
     public int RoomSize { get; set; } = 2;
 
-    [Required]
     [Range(1, int.MaxValue)]
-    public int TurnTimeoutMilliseconds { get; set; } = 400;
+    public int TurnTimeoutMilliseconds { get; set; } = 5000;
 
-    [Required]
-    public string HostBotZipPath { get; set; } = "./HouseBot/typescript_bot.zip";
+    public string HouseBotZipPath { get; set; } = "./HouseBot/typescript_bot.zip";
 
-    [Required]
-    public string HostBotDockerfile { get; set; } = "./HouseBot/typescript.Dockerfile";
+    public string HouseBotDockerfile { get; set; } = "./HouseBot/typescript.Dockerfile";
 
-    public string ReplayPath { get; set; } = "./replays";
+    public string ReplaysDirectory { get; set; } = "./replays";
 }

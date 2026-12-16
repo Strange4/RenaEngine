@@ -73,11 +73,12 @@ public class DockerImageService(IDockerClient dockerClient, ILogger logger) : Ab
         };
 
         ConcurrentQueue<string> buildErrors = new();
+        _logger.LogInformation("Building Image: {ImageName}", request.ImageName);
         var progress = new SynchronousProgress<JSONMessage>(message =>
         {
             if (!string.IsNullOrEmpty(message.Stream))
             {
-                _logger.LogInformation(message.Stream);
+                _logger.LogDebug("{message}", message.Stream);
             }
             else if (message.Error != null)
             {

@@ -21,6 +21,9 @@ const bodyFont = VT323({
 export const metadata: Metadata = {
   title: "RenaEngine",
   description: "Interaction website for the RenaEngine game server",
+  icons: {
+    icon: "/sprites/rena.png"
+  }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -17,29 +17,35 @@ RUN apt-get update \
 COPY Rena/generated/typescript/sdk-tools/package.json Rena/generated/typescript/sdk-tools/package-lock.json /sdk-tools/
 RUN npm ci --prefix /sdk-tools
 
+ARG GAME_NAME
+
 # copy csproj and restore as distinct layers
 COPY game-server.slnx .
-COPY BattleshipServer/BattleshipServer.csproj ./BattleshipServer/
+COPY ${GAME_NAME}/*.csproj ./${GAME_NAME}/
 COPY Rena/Rena.csproj ./Rena/
-RUN dotnet restore ./BattleshipServer && dotnet restore ./Rena
+RUN dotnet restore ./${GAME_NAME} && dotnet restore ./Rena
 
 # copy the files for the project
-COPY BattleshipServer/ ./BattleshipServer/
+COPY ${GAME_NAME}/ ./${GAME_NAME}/
 COPY Rena/ ./Rena/
 
-WORKDIR /game-server/BattleshipServer
+WORKDIR /game-server/${GAME_NAME}
 
-ARG RenaOptions__TSProtoPath
+ARG RenaOptions__TSProtoPath="/sdk-tools/node_modules/ts-proto/protoc-gen-ts_proto"
 ARG RenaOptions__GenerationDirectory
 
 RUN dotnet publish -c release -o /app --no-restore \
-    && dotnet /app/BattleshipServer.dll --generate
+    && dotnet /app/${GAME_NAME}.dll --generate
 
 # final stage/image
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
-COPY --from=build /app /app/
-COPY --from=build /sdks /sdks/
+
+ARG GAME_NAME
+ARG RenaOptions__GenerationDirectory
+
+COPY --from=build --chown=app /app /app/
+COPY --from=build --chown=app /game-server/${GAME_NAME}/${RenaOptions__GenerationDirectory} /app/${RenaOptions__GenerationDirectory}/
 COPY docker/entrypoint.sh ./entrypoint.sh
 RUN mkdir -p /app/replays && chown app /app/replays
 USER app
