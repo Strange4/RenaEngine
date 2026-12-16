@@ -4,17 +4,32 @@ import type { RenderableChange } from "@/shared/renderable";
 
 // Where the recording of the replay being viewed is at.
 // httpStatus is the replay API route's status code or null
+//error is the message from the route's {error: ....} response
+
 export type ReplayRecordingState =
   | { state: "loading" }
   | { state: "loaded"; recording: RenderableChange[] }
-  | { state: "failed"; httpStatus: number | null };
+  | { state: "failed"; httpStatus: number | null; error ?:string };
+
+//Read the error message the API route sends
+async function readErrorMessage(response: Response): Promise<string | undefined> {
+  try{
+    const body=await response.json();
+    return typeof body?.error === "string" ? body.error: undefined;
+  }
+  catch{
+    //when no body or JSON
+    return undefined;
+  }
+}
 
 // Get the saved recording of a finished game from the replay API route
 export async function fetchReplayRecording(replayId: string, signal: AbortSignal): Promise<ReplayRecordingState> {
   try {
     const response = await fetch(`/api/viewer/replay/${encodeURIComponent(replayId)}`, { signal });
     if (!response.ok) {
-      return { state: "failed", httpStatus: response.status };
+      const error = await readErrorMessage(response);
+      return error === undefined ? {state: "failed", httpStatus: response.status} : {state: "failed", httpStatus: response.status, error};
     }
 
     const recording = await response.json();

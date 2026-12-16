@@ -152,4 +152,31 @@ describe("useReplayRecording", () => {
 
     expect(signal.aborted).toBe(true);
   });
+  //AI helped with tests 
+  it.each([
+    [401, "Not authenticated"],
+    [403, "You can only view your own replays unless you are an admin"],
+    [404, "Replay not found"],
+    [502, "Could not reach the game server"],
+  ])("keeps the route's error message for status %p", async (status, error) => {
+    mockFetch.mockResolvedValue(fakeResponse(status, { error }));
+
+    const result = await fetchReplayRecording("42-test", new AbortController().signal);
+
+    expect(result).toEqual({ state: "failed", httpStatus: status, error });
+  });
+
+  it("fails without a message when the error response has none", async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    });
+
+    const result = await fetchReplayRecording("42-test", new AbortController().signal);
+
+    expect(result).toStrictEqual({ state: "failed", httpStatus: 500 });
+  });
 });
