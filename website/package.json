@@ -13,6 +13,7 @@
   "dependencies": {
     "better-sqlite3": "^13.0.3",
     "dotenv": "^18.0.10",
+    "dotenv-expand": "^1000.0.0",
     "lucide-react": "^1.61.0",
     "next": "^16.3.8",
     "pixi.js": "^8.22.0",
