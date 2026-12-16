@@ -19,12 +19,14 @@ export function rankParticipants(
 ): RankedParticipant[] {
   const sorted = [...participants].sort((a, b) => b.score - a.score);
 
-  return sorted.map((participant, index) => {
-    const firstWithScore = sorted.findIndex(
-      (other) => other.score === participant.score,
-    );
-    return { ...participant, rank: firstWithScore + 1 };
+  const ranked: RankedParticipant[] = [];
+  sorted.forEach((participant, index) => {
+    const previous = ranked[index - 1];
+    const rank =
+      previous?.score === participant.score ? previous.rank : index + 1;
+    ranked.push({ ...participant, rank });
   });
+  return ranked;
 }
 
 // TODO: Replace with real scores once game results are tracked.
