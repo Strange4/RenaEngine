@@ -105,7 +105,7 @@ public class DockerService : AbstractDockerService, IDockerService
             return new Result<string>(Error.FromObject($"Dockerfile {dockerFilePath} was not found"));
         }
 
-        if (!SDKBuilder.AvailableLanguageGenerators().Contains(language, StringComparer.Ordinal))
+        if (!ILanguageFactory.SupportedLanguageFactories.Any(factory => string.Equals(factory.LanguageName, language, StringComparison.Ordinal)))
         {
             string error = $"Language {language} is not supported.";
             this._logger.LogError("Language {Languuage} is not supported", language);

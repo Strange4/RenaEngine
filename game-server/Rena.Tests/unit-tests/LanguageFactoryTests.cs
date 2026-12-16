@@ -26,7 +26,7 @@ public class LanguageFactoryTests
     {
         IReadOnlyList<ILanguageFactory> factories = ILanguageFactory.SupportedLanguageFactories;
 
-        Assert.That(factories.Select(factory => factory.LanguageName), Is.EqualTo(SDKBuilder.AvailableLanguageGenerators()));
+        Assert.That(factories.Select(factory => factory.LanguageName), Is.EquivalentTo(Types.Select(type => type.LanguageName)));
         Assert.That(factories, Has.Some.TypeOf<TFactory>());
     }
 

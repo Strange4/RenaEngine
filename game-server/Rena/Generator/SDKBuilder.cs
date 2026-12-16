@@ -17,9 +17,4 @@ internal class SDKBuilder
             await SDKGenerator<S, A>.GenerateSDK(options.GenerationDirectory, zipName, generator);
         }
     }
-
-    public static IReadOnlyList<string> AvailableLanguageGenerators()
-    {
-        return ILanguageFactory.SupportedLanguageFactories.Select(factory => factory.LanguageName).ToArray();
-    }
 }
