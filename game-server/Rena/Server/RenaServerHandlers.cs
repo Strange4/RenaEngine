@@ -24,7 +24,7 @@ internal partial class RenaServerHandlers
 
     public static async Task<IResult> HandleDownloads(string languageName, IOptions<RenaOptions> options)
     {
-        if (!SDKBuilder.AvailableLanguageGenerators().Contains(languageName, StringComparer.Ordinal))
+        if (!ILanguageFactory.SupportedLanguageFactories.Any(factory => string.Equals(factory.LanguageName, languageName, StringComparison.Ordinal)))
         {
             return Results.NotFound($"{languageName} isn't supported as a language");
         }

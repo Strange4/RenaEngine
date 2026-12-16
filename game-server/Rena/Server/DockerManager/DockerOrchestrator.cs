@@ -40,7 +40,7 @@ public class DockerService : AbstractDockerService, IDockerService
     private readonly Dictionary<string, IDockerBuildContextStrategy> _buildContextStrategies;
 
     public DockerService(IDockerClient dockerClient, ILogger logger)
-        : this(dockerClient, logger, [new TypeScriptDockerBuildContextStrategy()]) { }
+        : this(dockerClient, logger, ILanguageFactory.SupportedLanguageFactories.Select(f => f.CreateBuildContextStrategy())) { }
 
     public DockerService(IDockerClient dockerClient, ILogger logger, IEnumerable<IDockerBuildContextStrategy> buildContextStrategies)
         : base(dockerClient, logger)
@@ -103,13 +103,6 @@ public class DockerService : AbstractDockerService, IDockerService
         {
             this._logger.LogError("Dockerfile {DockerFilePath} was not found", dockerFilePath);
             return new Result<string>(Error.FromObject($"Dockerfile {dockerFilePath} was not found"));
-        }
-
-        if (!SDKBuilder.AvailableLanguageGenerators().Contains(language, StringComparer.Ordinal))
-        {
-            string error = $"Language {language} is not supported.";
-            this._logger.LogError("Language {Languuage} is not supported", language);
-            return new(Error.FromObject(error));
         }
 
         if (!this._buildContextStrategies.TryGetValue(language, out var buildContextStrategy))

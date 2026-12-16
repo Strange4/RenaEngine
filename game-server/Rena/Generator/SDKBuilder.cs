@@ -10,16 +10,11 @@ internal class SDKBuilder
         where S : class
         where A : class
     {
-        ILanguageSDKGenerator[] generators = [new TypescriptSDKGenerator(options.TSProtoPath)];
-        foreach (ILanguageSDKGenerator generator in generators)
+        foreach (ILanguageFactory factory in ILanguageFactory.SupportedLanguageFactories)
         {
+            ILanguageSDKGenerator generator = factory.CreateSDKGenerator(options);
             string zipName = Path.GetFullPath(Path.Combine(options.GenerationDirectory, generator.LanguageName + ".zip"));
             await SDKGenerator<S, A>.GenerateSDK(options.GenerationDirectory, zipName, generator);
         }
-    }
-
-    public static IReadOnlyList<string> AvailableLanguageGenerators()
-    {
-        return [TypescriptSDKGenerator.LanguageName];
     }
 }
