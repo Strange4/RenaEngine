@@ -5,13 +5,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
-using Moq;
 using Rena.Server;
 using Rena.Server.GameSockets;
 using Rena.Server.Rendering;
-using Rena.Utility;
 
 namespace Rena.Tests.Integration;
 
@@ -20,7 +16,7 @@ public class RenderStreamTests
 {
     private WebApplication _app;
     private HttpClient _client;
-    private RenderableBroadcaster _broadcaster;
+    private IGameRoomManager _gameRoomManager;
 
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
@@ -36,22 +32,13 @@ public class RenderStreamTests
                 { "RenaOptions:Features:test-feature", "false" },
             }
         );
-        var mockGameRoomManager = new Mock<IGameRoomManager>();
-        var mockMatchMaker = new Mock<IMatchMaker<TestGame, GameState, GameAction>>();
-        var mockLogger = new Mock<ILogger>();
-        var normalGameRoomManager = new GameRoomManager<TestGame, GameState, GameAction>(mockMatchMaker.Object, 1, mockLogger.Object);
-
-        _broadcaster = new RenderableBroadcaster();
-        mockGameRoomManager.Setup(s => s.GetBroadcasterForPlayer(It.IsAny<string>())).Returns<string>(normalGameRoomManager.GetBroadcasterForPlayer);
-
-        mockGameRoomManager.Setup(s => s.GetBroadcasterForPlayer("pid123")).Returns(new Result<RenderableBroadcaster>(_broadcaster));
 
         builder.SetRenaServices<TestGame, GameState, GameAction>();
-        builder.Services.Replace(ServiceDescriptor.Singleton(sp => mockGameRoomManager.Object));
 
         _app = builder.Build();
 
         _app.UseRenaEndpoints<TestGame, GameState, GameAction>();
+        _gameRoomManager = _app.Services.GetRequiredService<IGameRoomManager>();
 
         await _app.StartAsync();
         _client = _app.GetTestClient();
@@ -68,13 +55,16 @@ public class RenderStreamTests
     }
 
     [Test]
-    public async Task RenderStreamEndpoint_DeniesUnknownStream()
+    public async Task RenderStreamEndpoint_WatchesStreamThatHasnotStarted()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/unknown");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid456");
         using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        List<RenderableChange> renderables = this._gameRoomManager.GetBroadcasterForPlayer("pid456").GetHistory();
+        Assert.That(renderables, Is.Empty);
     }
 
     [Test]
@@ -88,17 +78,18 @@ public class RenderStreamTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
 
-        this._broadcaster.SetCurrentRenderables([
-            new GameRenderable
-            {
-                Id = "sse-test",
-                Position = [1, 1],
-                AssetPath = "/sprites/test.png",
-                Size = [1, 1],
-                Type = RenderableType.MAP,
-                Layer = 0,
-            },
-        ]);
+        this._gameRoomManager.GetBroadcasterForPlayer("pid123")
+            .SetCurrentRenderables([
+                new GameRenderable
+                {
+                    Id = "sse-test",
+                    Position = [1, 1],
+                    AssetPath = "/sprites/test.png",
+                    Size = [1, 1],
+                    Type = RenderableType.MAP,
+                    Layer = 0,
+                },
+            ]);
 
         // StreamReader has ReadLineAsync useful for SSE
         using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));

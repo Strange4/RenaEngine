@@ -29,7 +29,7 @@ public class GameRoomManagerTests
         _mockRoom = Substitute.For<GameRoom<MockGame, GameState, GameAction>>(2, logger, _mockReplayManager, null, 400, TimeProvider.System);
 
         _mockMatchmaker
-            .GetTestRoom(Arg.Any<string>(), Arg.Any<int>())
+            .GetTestRoom(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<IGameRoomObserver>())
             .Returns(new Utility.Result<GameRoom<MockGame, GameState, GameAction>>(_mockRoom));
     }
 

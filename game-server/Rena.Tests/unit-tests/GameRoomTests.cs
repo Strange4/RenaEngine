@@ -403,7 +403,7 @@ public class GameRoomTests
     public async Task RunRoom_UpdatesRenderableWatcher()
     {
         var logger = Substitute.For<ILogger>();
-        var watcher = Substitute.For<IRenderableWatcher>();
+        var watcher = Substitute.For<IGameRoomObserver>();
         var replayManager = Substitute.For<IReplayManager>();
         var room = new GameRoom<MockGame, GameState, GameAction>(2, logger, replayManager, watcher);
         var channel = Channel.CreateBounded<Utility.Result<bool>>(1);
