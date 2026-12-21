@@ -55,7 +55,7 @@ public class RenderStreamTests
     }
 
     [Test]
-    public async Task RenderStreamEndpoint_WatchesStreamThatHasnotStarted()
+    public async Task RenderStreamEndpoint_WatchesStreamThatHasNotStarted()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 

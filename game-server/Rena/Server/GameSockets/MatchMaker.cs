@@ -26,7 +26,7 @@ internal interface IMatchMaker<G, S, A>
     /// A sucessful result with the room that the player should be in.
     /// A failed result if the player ID is already in a room. (Happens when there a player tries to open to connections at the same time)
     /// </returns>
-    public Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers, IGameRoomObserver? observer);
+    public Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers, IGameRoomObserver? observer = null);
 
     /// <summary>
     /// Builds the docker image that the host bot containers will be based on

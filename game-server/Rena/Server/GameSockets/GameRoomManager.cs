@@ -26,7 +26,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
     private const int EXPECTED_NUM_MESSAGES = 1;
     private readonly ConcurrentDictionary<string, ChannelWriter<Result<bool>>> _channels = [];
     private readonly ConcurrentDictionary<string, GameRoom<G, S, A>> _rooms = [];
-    private readonly ConcurrentDictionary<string, RenderableBroadcaster> _roomObservers = [];
+    private readonly ConcurrentDictionary<string, RenderableBroadcaster> _playerTestRoomObservers = [];
     private readonly ConcurrentDictionary<GameRoom<G, S, A>, CancellationTokenSource> _roomTokens = [];
     public bool IsCompetitionMode { get; set; } = false;
 
@@ -77,12 +77,12 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         _channels.TryRemove(playerId, out _);
         _rooms.TryRemove(playerId, out _);
         matchMaker.RemovePlayer(playerId);
-        this._roomObservers.TryRemove(playerId, out _);
+        this._playerTestRoomObservers.TryRemove(playerId, out _);
     }
 
     public RenderableBroadcaster GetBroadcasterForPlayer(string playerId)
     {
-        return this._roomObservers.GetOrAdd(playerId, _ => new RenderableBroadcaster());
+        return this._playerTestRoomObservers.GetOrAdd(playerId, _ => new RenderableBroadcaster());
     }
 
     private void StartRoomIfReady(string playerId, GameRoom<G, S, A> room, CancellationToken cancelToken)
