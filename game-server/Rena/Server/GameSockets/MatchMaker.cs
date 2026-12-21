@@ -21,11 +21,12 @@ internal interface IMatchMaker<G, S, A>
     /// </remarks>
     /// <param name="playerId">The id of the player trying to get a room</param>
     /// <param name="numPlayers">The number of players that should be in a room</param>
+    /// <param name="observer">A game room observer that might want to watch the game</param>
     /// <returns>
     /// A sucessful result with the room that the player should be in.
     /// A failed result if the player ID is already in a room. (Happens when there a player tries to open to connections at the same time)
     /// </returns>
-    public Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers);
+    public Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers, IGameRoomObserver? observer = null);
 
     /// <summary>
     /// Builds the docker image that the host bot containers will be based on
@@ -64,7 +65,7 @@ internal class MatchMaker<G, S, A>(
     private readonly ConcurrentDictionary<string, bool> _availableTestContainers = [];
     private readonly ConcurrentDictionary<string, bool> _hostBotIds = [];
 
-    public async Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers)
+    public async Task<Result<GameRoom<G, S, A>>> GetTestRoom(string playerId, int numPlayers, IGameRoomObserver? observer = null)
     {
         logger.LogInformation("Getting test room for player {playerId}", playerId);
         var hasRoom = _playerRooms.TryGetValue(playerId, out GameRoom<G, S, A>? room);
@@ -81,9 +82,7 @@ internal class MatchMaker<G, S, A>(
         }
         logger.LogInformation("Creating test room for player {playerId}", playerId);
 
-        // We're in a test room. And someone might want to watch
-        RenderableBroadcaster broadcaster = new();
-        room = new(numPlayers, logger, replayManager, broadcaster, serverOptions.Value.TurnTimeoutMilliseconds, timeProvider ?? TimeProvider.System);
+        room = new(numPlayers, logger, replayManager, observer, serverOptions.Value.TurnTimeoutMilliseconds, timeProvider ?? TimeProvider.System);
 
         bool notAddedBefore = _playerRooms.TryAdd(playerId, room);
 

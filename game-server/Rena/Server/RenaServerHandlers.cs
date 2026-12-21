@@ -5,12 +5,12 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rena.Generator;
 using Rena.Server.GameSockets;
 using Rena.Server.Rendering;
-using Rena.Utility;
 
 namespace Rena.Server;
 
@@ -126,19 +126,16 @@ internal partial class RenaServerHandlers
         HttpContext context,
         IGameRoomManager manager,
         ILogger<RenaServerHandlers> logger,
-        CancellationToken ct
+        IHostApplicationLifetime hostAppLifetime,
+        CancellationToken requestCancelationToken
     )
     {
-        Result<RenderableBroadcaster> result = manager.GetBroadcasterForPlayer(playerId);
-        if (!result.IsSuccess)
-        {
-            // TODO (#198): allow players to view their games before they start.
-            context.Response.StatusCode = 404;
-            logger.LogError(result.Exception, "Couldn't get the broadcast for a player");
-            return;
-        }
-
-        var broadcaster = result.Value!;
+        using CancellationTokenSource tokenSource = CancellationTokenSource.CreateLinkedTokenSource(
+            requestCancelationToken,
+            hostAppLifetime.ApplicationStopping
+        );
+        CancellationToken ct = tokenSource.Token;
+        RenderableBroadcaster broadcaster = manager.GetBroadcasterForPlayer(playerId);
 
         context.Response.Headers.ContentType = "text/event-stream";
         Channel<RenderableChange> channel = broadcaster.Connect();
@@ -151,6 +148,10 @@ internal partial class RenaServerHandlers
                 await context.Response.WriteAsync($"event: change\ndata: {json}\n\n", cancellationToken: ct);
                 await context.Response.Body.FlushAsync(ct);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogDebug("SSE connection for: {playerId} was cancelled", playerId);
         }
         finally
         {

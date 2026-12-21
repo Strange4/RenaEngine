@@ -5,13 +5,14 @@ using System.Threading.Channels;
 namespace Rena.Server.Rendering;
 
 // <summary>Watches the renderables being produced every update in a game</summary>
-internal interface IRenderableWatcher
+internal interface IGameRoomObserver
 {
     // <summary>Tells the renderable watcher which renderables are available after an update.</summary>
     public void SetCurrentRenderables(List<GameRenderable> renderables);
 }
 
-internal class RenderableBroadcaster : IRenderableWatcher
+/// <summary> Observes a game room for renderable changes and publishes them to anyone who might want to watch.</summary>
+internal class RenderableBroadcaster : IGameRoomObserver
 {
     private readonly ConcurrentDictionary<Channel<RenderableChange>, byte> _subscribers = new();
     private readonly List<RenderableChange> _history = [];

@@ -25,7 +25,7 @@ internal class GameRoom<G, S, A>
     private readonly int _turnTimeoutMilliseconds;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
-    public readonly IRenderableWatcher? RenderableWatcher;
+    public readonly IGameRoomObserver? GameRoomObserver;
     public readonly IReplayManager ReplayManager;
     public string? ReplayId { get; set; }
 
@@ -39,13 +39,13 @@ internal class GameRoom<G, S, A>
         int roomSize,
         ILogger logger,
         IReplayManager replayManager,
-        IRenderableWatcher? renderableWatcher = null,
+        IGameRoomObserver? renderableWatcher = null,
         int turnTimeoutMilliseconds = 400,
         TimeProvider? timeProvider = null
     )
     {
         _connections = [];
-        RenderableWatcher = renderableWatcher;
+        GameRoomObserver = renderableWatcher;
         _roomSize = roomSize;
         _turnTimeoutMilliseconds = turnTimeoutMilliseconds;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -78,7 +78,7 @@ internal class GameRoom<G, S, A>
         Dictionary<string, S> statesToSend = game.GetInitial([.. _connections.Keys]);
 
         // Set all start renderables
-        this.RenderableWatcher?.SetCurrentRenderables(game.GetAllRenderables());
+        this.GameRoomObserver?.SetCurrentRenderables(game.GetAllRenderables());
 
         while (!game.IsGameOver() && !this.IsEmpty)
         {
@@ -93,12 +93,12 @@ internal class GameRoom<G, S, A>
             statesToSend = game.DoAction(actions);
 
             // After an action, the renderables may have changed. Set them again
-            this.RenderableWatcher?.SetCurrentRenderables(game.GetAllRenderables());
+            this.GameRoomObserver?.SetCurrentRenderables(game.GetAllRenderables());
         }
 
         this._logger.LogDebug("ended the game");
 
-        if (RenderableWatcher is RenderableBroadcaster broadcaster)
+        if (GameRoomObserver is RenderableBroadcaster broadcaster)
         {
             try
             {
