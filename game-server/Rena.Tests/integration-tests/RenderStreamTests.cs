@@ -59,11 +59,11 @@ public class RenderStreamTests
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid789");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid1");
         using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        List<UpdateMessage> renderables = this._gameRoomManager.GetBroadcasterForPlayer("pid789").GetHistory();
+        List<UpdateMessage> renderables = this._gameRoomManager.GetBroadcasterForPlayer("pid1").GetHistory();
         Assert.That(renderables, Is.Empty);
     }
 
@@ -72,13 +72,13 @@ public class RenderStreamTests
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid123");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid2");
         using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
 
-        this._gameRoomManager.GetBroadcasterForPlayer("pid123")
+        this._gameRoomManager.GetBroadcasterForPlayer("pid2")
             .SetGameState(
                 [
                     new GameRenderable
@@ -128,17 +128,48 @@ public class RenderStreamTests
     }
 
     [Test]
-    public async Task RenderStreamEndpoint_StreamsSSEEvents()
+    public async Task RenderStreamEndpoint_StreamsEmptyEventsWhenNoEvents()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid456");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid3");
         using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
 
-        this._gameRoomManager.GetBroadcasterForPlayer("pid456")
+        this._gameRoomManager.GetBroadcasterForPlayer("pid3").SetGameState([], []);
+
+        using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
+        string? eventLine = await streamReader.ReadLineAsync(cts.Token);
+        string? dataLine = await streamReader.ReadLineAsync(cts.Token);
+
+        Assert.That(eventLine, Is.EqualTo("event: change"));
+        string expectedJson = """
+        {
+            "index": 0,
+            "events": []
+        }
+""";
+        string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
+        string expectedData = $"data: {serializedJson}";
+        Assert.That(dataLine, Is.EqualTo(expectedData));
+
+        cts.Cancel();
+    }
+
+    [Test]
+    public async Task RenderStreamEndpoint_StreamsSSEEvents()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid4");
+        using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
+
+        this._gameRoomManager.GetBroadcasterForPlayer("pid4")
             .SetGameState(
                 [
                     new GameRenderable
@@ -154,7 +185,7 @@ public class RenderStreamTests
                 new()
                 {
                     {
-                        "pid456",
+                        "pid4",
                         new() { Score = 1, Color = "blue" }
                     },
                 }
@@ -187,7 +218,7 @@ public class RenderStreamTests
                 "eventType": "PLAYER_STATS_CHANGE",
                 "playerStatistics":
                 {
-                    "pid456":
+                    "pid4":
                     {
                         "score": 1,
                         "color": "blue"
