@@ -79,6 +79,11 @@ public class BattleshipGame : IGame<PlayerState, PlayerAction>
         return renderables;
     }
 
+    public Dictionary<string, PlayerStatistics> GetAllPlayerStatistics()
+    {
+        return new() { { _player1Id, this.Logic.Player1.Stats }, { _player2Id, this.Logic.Player2.Stats } };
+    }
+
     private static void AddMapRenderable(List<GameRenderable> renderables)
     {
         renderables.Add(

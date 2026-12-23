@@ -1,5 +1,6 @@
 ﻿// AI contribution: Below 50% AI-generated
 using BattleshipServer.Game.Models;
+using Rena.Server.Events;
 
 namespace BattleshipServer.Game.Logic;
 
@@ -8,13 +9,14 @@ public class Player
     public List<Ship> PlacedShips { get; } = [];
     public List<ShotRecord> ShotsFired { get; } = [];
     public List<Ship> SunkShips { get; } = [];
+    public PlayerStatistics Stats = new();
 }
 
 public class GameLogic
 {
     public const int BoardSize = 10;
-    public Player Player1 = new();
-    public Player Player2 = new();
+    public Player Player1 = new() { Stats = new() { Color = "blue" } };
+    public Player Player2 = new() { Stats = new() { Color = "red" } };
     public bool IsPlayer1Turn { get; private set; } = true;
     public bool IsGameOver { get; private set; } = false;
     public bool IsPlayer1Winner { get; private set; } = false;
@@ -176,6 +178,10 @@ public class GameLogic
                 this.TurnCount++;
                 this.IsGameOver = true;
                 this.IsPlayer1Winner = playerNumber == 1;
+                if (this.IsPlayer1Winner)
+                    this.Player1.Stats.Score = 100;
+                else
+                    this.Player2.Stats.Score = 100;
                 return new(ActionStatus.Success, ShotResult.Sunk, isWin: true);
             }
         }
