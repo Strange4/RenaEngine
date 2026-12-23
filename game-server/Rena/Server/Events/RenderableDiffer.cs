@@ -1,7 +1,7 @@
 ﻿// AI contribution: Below 50% AI-generated
-namespace Rena.Server.Rendering;
+namespace Rena.Server.Events;
 
-public class RenderableDiffer
+internal class RenderableDiffer
 {
     public static List<GameRenderableDiff> GetRenderableDiff(List<GameRenderable> oldRenderables, List<GameRenderable> newRenderables)
     {

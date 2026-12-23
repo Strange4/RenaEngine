@@ -5,7 +5,7 @@ using System.Threading.Channels;
 using AsyncAwaitBestPractices;
 using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 using Rena.Utility;
 
 namespace Rena.Server.GameSockets;
@@ -14,7 +14,7 @@ internal interface IGameRoomManager
 {
     Task<Result<ChannelReader<Result<bool>>>> RegisterForTest(string playerId, WebSocket socket);
     Task UnRegister(string playerId);
-    RenderableBroadcaster GetBroadcasterForPlayer(string playerId);
+    GameRoomBroadcaster GetBroadcasterForPlayer(string playerId);
 }
 
 internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roomSize, ILogger logger, CancellationToken parentToken = default)
@@ -26,7 +26,7 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
     private const int EXPECTED_NUM_MESSAGES = 1;
     private readonly ConcurrentDictionary<string, ChannelWriter<Result<bool>>> _channels = [];
     private readonly ConcurrentDictionary<string, GameRoom<G, S, A>> _rooms = [];
-    private readonly ConcurrentDictionary<string, RenderableBroadcaster> _playerTestRoomObservers = [];
+    private readonly ConcurrentDictionary<string, GameRoomBroadcaster> _playerTestRoomObservers = [];
     private readonly ConcurrentDictionary<GameRoom<G, S, A>, CancellationTokenSource> _roomTokens = [];
     public bool IsCompetitionMode { get; set; } = false;
 
@@ -80,9 +80,9 @@ internal class GameRoomManager<G, S, A>(IMatchMaker<G, S, A> matchMaker, int roo
         this._playerTestRoomObservers.TryRemove(playerId, out _);
     }
 
-    public RenderableBroadcaster GetBroadcasterForPlayer(string playerId)
+    public GameRoomBroadcaster GetBroadcasterForPlayer(string playerId)
     {
-        return this._playerTestRoomObservers.GetOrAdd(playerId, _ => new RenderableBroadcaster());
+        return this._playerTestRoomObservers.GetOrAdd(playerId, _ => new GameRoomBroadcaster());
     }
 
     private void StartRoomIfReady(string playerId, GameRoom<G, S, A> room, CancellationToken cancelToken)

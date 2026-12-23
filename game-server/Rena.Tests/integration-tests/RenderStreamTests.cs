@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rena.Server;
+using Rena.Server.Events;
 using Rena.Server.GameSockets;
-using Rena.Server.Rendering;
 
 namespace Rena.Tests.Integration;
 
@@ -59,16 +59,16 @@ public class RenderStreamTests
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid456");
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid789");
         using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        List<RenderableChange> renderables = this._gameRoomManager.GetBroadcasterForPlayer("pid456").GetHistory();
+        List<UpdateMessage> renderables = this._gameRoomManager.GetBroadcasterForPlayer("pid789").GetHistory();
         Assert.That(renderables, Is.Empty);
     }
 
     [Test]
-    public async Task RenderStreamEndpoint_StreamsSSEEvents()
+    public async Task RenderStreamEndpoint_StreamsRenderableEventsOnly()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
 
@@ -79,17 +79,20 @@ public class RenderStreamTests
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
 
         this._gameRoomManager.GetBroadcasterForPlayer("pid123")
-            .SetCurrentRenderables([
-                new GameRenderable
-                {
-                    Id = "sse-test",
-                    Position = [1, 1],
-                    AssetPath = "/sprites/test.png",
-                    Size = [1, 1],
-                    Type = RenderableType.MAP,
-                    Layer = 0,
-                },
-            ]);
+            .SetGameState(
+                [
+                    new GameRenderable
+                    {
+                        Id = "sse-test",
+                        Position = [1, 1],
+                        AssetPath = "/sprites/test.png",
+                        Size = [1, 1],
+                        Type = RenderableType.MAP,
+                        Layer = 0,
+                    },
+                ],
+                []
+            );
 
         // StreamReader has ReadLineAsync useful for SSE
         using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
@@ -98,9 +101,12 @@ public class RenderStreamTests
 
         Assert.That(eventLine, Is.EqualTo("event: change"));
         string expectedJson = """
-                {
-                    "index": 1,
-                    "changes": [
+        {
+            "index": 0,
+            "events": [
+            {
+                "eventType": "RENDERABLE_CHANGE",
+                "changes": [
                     {
                         "id": "sse-test",
                         "position": [1, 1],
@@ -109,9 +115,88 @@ public class RenderStreamTests
                         "type": "MAP",
                         "layer": 0
                     }
-                    ]
+                ]
+            }
+            ]
+        }
+""";
+        string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
+        string expectedData = $"data: {serializedJson}";
+        Assert.That(dataLine, Is.EqualTo(expectedData));
+
+        cts.Cancel();
+    }
+
+    [Test]
+    public async Task RenderStreamEndpoint_StreamsSSEEvents()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid456");
+        using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
+
+        this._gameRoomManager.GetBroadcasterForPlayer("pid456")
+            .SetGameState(
+                [
+                    new GameRenderable
+                    {
+                        Id = "sse-test",
+                        Position = [1, 1],
+                        AssetPath = "/sprites/test.png",
+                        Size = [1, 1],
+                        Type = RenderableType.MAP,
+                        Layer = 0,
+                    },
+                ],
+                new()
+                {
+                    {
+                        "pid456",
+                        new() { Score = 1, Color = "blue" }
+                    },
                 }
-            """;
+            );
+
+        // StreamReader has ReadLineAsync useful for SSE
+        using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
+        string? eventLine = await streamReader.ReadLineAsync(cts.Token);
+        string? dataLine = await streamReader.ReadLineAsync(cts.Token);
+
+        Assert.That(eventLine, Is.EqualTo("event: change"));
+        string expectedJson = """
+        {
+            "index": 0,
+            "events": [
+            {
+                "eventType": "RENDERABLE_CHANGE",
+                "changes": [
+                    {
+                        "id": "sse-test",
+                        "position": [1, 1],
+                        "assetPath": "/sprites/test.png",
+                        "size": [1, 1],
+                        "type": "MAP",
+                        "layer": 0
+                    }
+                ]
+            },
+            {
+                "eventType": "PLAYER_STATS_CHANGE",
+                "playerStatistics":
+                {
+                    "pid456":
+                    {
+                        "score": 1,
+                        "color": "blue"
+                    }
+                }
+            }
+            ]
+        }
+""";
         string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
         string expectedData = $"data: {serializedJson}";
         Assert.That(dataLine, Is.EqualTo(expectedData));

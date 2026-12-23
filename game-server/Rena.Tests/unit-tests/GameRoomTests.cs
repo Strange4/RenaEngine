@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using ProtoBuf;
+using Rena.Server.Events;
 using Rena.Server.GameSockets;
-using Rena.Server.Rendering;
 
 namespace Rena.Tests.Unit;
 
@@ -412,6 +412,6 @@ public class GameRoomTests
 
         await room.RunRoom();
 
-        watcher.Received(1).SetCurrentRenderables(Arg.Any<List<GameRenderable>>());
+        watcher.Received(1).SetGameState(Arg.Any<List<GameRenderable>>(), Arg.Any<Dictionary<string, PlayerStatistics>>());
     }
 }

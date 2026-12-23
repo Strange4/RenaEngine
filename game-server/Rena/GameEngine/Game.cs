@@ -1,6 +1,6 @@
 ﻿// AI contribution: Below 50% AI-generated
 using Microsoft.Extensions.Logging;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace Rena.GameEngine;
 
@@ -32,6 +32,13 @@ public interface IGame<S, A>
     /// <summary>Gets the renderables that represent the game visually.</summary>
     /// <returns>The game's renderable objects.</returns>
     public List<GameRenderable> GetAllRenderables();
+
+    /// <summary>Gets the statistics that the game wants to display about each player while playing a game.</summary>
+    /// <returns>The current statistics of each player</returns>
+    public Dictionary<string, PlayerStatistics> GetAllPlayerStatistics()
+    {
+        return [];
+    }
 
     public ILogger? Logger { set; get; }
 }

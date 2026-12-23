@@ -1,5 +1,5 @@
 ﻿// AI contribution: No substantial AI-generated code
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace Rena.Tests.Unit;
 

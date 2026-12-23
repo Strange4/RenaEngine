@@ -6,7 +6,7 @@ using LanguageExt;
 using Microsoft.Extensions.Logging;
 using ProtoBuf;
 using Rena.GameEngine;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 using Rena.Utility;
 
 namespace Rena.Server.GameSockets;
@@ -78,7 +78,7 @@ internal class GameRoom<G, S, A>
         Dictionary<string, S> statesToSend = game.GetInitial([.. _connections.Keys]);
 
         // Set all start renderables
-        this.GameRoomObserver?.SetCurrentRenderables(game.GetAllRenderables());
+        this.GameRoomObserver?.SetGameState(game.GetAllRenderables(), game.GetAllPlayerStatistics());
 
         while (!game.IsGameOver() && !this.IsEmpty)
         {
@@ -93,12 +93,12 @@ internal class GameRoom<G, S, A>
             statesToSend = game.DoAction(actions);
 
             // After an action, the renderables may have changed. Set them again
-            this.GameRoomObserver?.SetCurrentRenderables(game.GetAllRenderables());
+            this.GameRoomObserver?.SetGameState(game.GetAllRenderables(), game.GetAllPlayerStatistics());
         }
 
         this._logger.LogDebug("ended the game");
 
-        if (GameRoomObserver is RenderableBroadcaster broadcaster)
+        if (GameRoomObserver is GameRoomBroadcaster broadcaster)
         {
             try
             {
@@ -116,7 +116,7 @@ internal class GameRoom<G, S, A>
         foreach (var id in _connections.Keys.ToList())
         {
             ChannelWriter<Result<bool>> waitingListener = _connections[id].Item2;
-            await waitingListener.WriteAsync(new(true));
+            await waitingListener.WriteAsync(new(true), cancelToken);
         }
     }
 
