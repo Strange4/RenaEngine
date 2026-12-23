@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export function playTestWebSocketUrl(playerId: number): string | null {
-  const baseUrl = process.env.WEBSOCKET_URL;
+  const baseUrl = process.env.WEBSOCKET_URL || process.env.GAME_SERVER_URL;
   if (!baseUrl) return null;
 
   try {
