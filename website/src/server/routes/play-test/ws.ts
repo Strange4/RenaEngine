@@ -7,7 +7,10 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export function playTestWebSocketUrl(playerId: number): string | null {
-  const baseUrl = process.env.GAME_SERVER_URL;
+  // Temporary Fix to allow the website running using docker compose to construct the correct URL
+  // If WEBSOCKET_URL is not set, it will simply use the GAME_SERVER_URL like it used to
+  // It will eventually be changed to forward the request to the backend server at which point this will be deprecated
+  const baseUrl = process.env.WEBSOCKET_URL || process.env.GAME_SERVER_URL;
   if (!baseUrl) return null;
 
   try {
