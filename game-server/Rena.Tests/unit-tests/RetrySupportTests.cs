@@ -1,3 +1,4 @@
+// AI contribution: 50% or more AI-generated
 using Rena.Utility;
 
 namespace Rena.Tests.Unit;
