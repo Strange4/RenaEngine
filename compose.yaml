@@ -33,6 +33,7 @@ services:
       context: ./website
     environment:
       GAME_SERVER_URL: "http://game-server:${RenaOptions__ServerPort:-5000}"
+      WEBSOCKET_URL: "http://localhost:${RenaOptions__ServerPort:-5000}"
       ADMIN_TOKEN: ${ADMIN_TOKEN:-ADMIN-change-me}
       # This Compose stack is for local development.
       RENA_LOCAL_ADMIN_FEATURE_UPDATES: "true"
