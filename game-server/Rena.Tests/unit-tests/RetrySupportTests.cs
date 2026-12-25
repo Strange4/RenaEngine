@@ -111,6 +111,55 @@ public sealed class RetrySupportTests
     }
 
     [Test]
+    public void RetryAsync_ThrowsTimeoutAfterFinalAttemptFollowingARetry()
+    {
+        int attempts = 0;
+
+        var thrown = Assert.ThrowsAsync<TimeoutException>(() =>
+            RetrySupport.RetryAsync(
+                async cancellationToken =>
+                {
+                    attempts++;
+                    if (attempts == 1)
+                    {
+                        throw new InvalidOperationException();
+                    }
+
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                    return 0;
+                },
+                retryCount: 1,
+                timeoutPerAttempt: TimeSpan.FromMilliseconds(20)
+            )
+        );
+
+        Assert.That(thrown!.Message, Does.Contain("after 2 attempts"));
+        Assert.That(attempts, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void RetryAsync_CancellationDuringBackoffPreventsAnotherAttempt()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.CancelAfter(TimeSpan.FromMilliseconds(20));
+        int attempts = 0;
+
+        Assert.CatchAsync<OperationCanceledException>(() =>
+            RetrySupport.RetryAsync(
+                () =>
+                {
+                    attempts++;
+                    return Task.FromException(new InvalidOperationException());
+                },
+                retryCount: 1,
+                cancellationToken: cancellation.Token
+            )
+        );
+
+        Assert.That(attempts, Is.EqualTo(1));
+    }
+
+    [Test]
     public void RetryAsync_DoesNotRetryWhenCallerCancels()
     {
         using var cancellation = new CancellationTokenSource();

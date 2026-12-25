@@ -5,6 +5,8 @@ public static class RetrySupport
 {
     public const int DefaultRetryCount = 3;
     public static readonly TimeSpan DefaultTimeoutPerAttempt = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromSeconds(2);
 
     public static Task RetryAsync(
         Func<Task> operation,
@@ -69,7 +71,8 @@ public static class RetrySupport
     )
     {
         int retries = 0;
-        while (retries < retryCount)
+        TimeSpan retryDelay = InitialRetryDelay;
+        while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -77,20 +80,16 @@ public static class RetrySupport
             {
                 return await ExecuteAttemptAsync(operation, timeoutPerAttempt, cancellationToken);
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            catch (TimeoutException ex) when (retries == retryCount)
+            {
+                throw new TimeoutException($"The operation timed out after {retryCount + 1} attempts.", ex);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested && retries < retryCount)
             {
                 retries++;
+                await Task.Delay(retryDelay, cancellationToken);
+                retryDelay = TimeSpan.FromMilliseconds(Math.Min(retryDelay.TotalMilliseconds * 2, MaximumRetryDelay.TotalMilliseconds));
             }
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            return await ExecuteAttemptAsync(operation, timeoutPerAttempt, cancellationToken);
-        }
-        catch (TimeoutException ex)
-        {
-            throw new TimeoutException($"The operation timed out after {retryCount + 1} attempts.", ex);
         }
     }
 
