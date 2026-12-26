@@ -71,11 +71,10 @@ internal class MatchMaker<G, S, A>(
         var hasRoom = _playerRooms.TryGetValue(playerId, out GameRoom<G, S, A>? room);
         if (hasRoom)
         {
-            _hostBotIds.TryRemove(playerId, out _);
             return new(room!);
         }
 
-        if (_hostBotIds.TryRemove(playerId, out _))
+        if (_hostBotIds.ContainsKey(playerId))
         {
             logger.LogWarning("Player {playerId} is a host bot and cannot create a test room", playerId);
             return new(new ArgumentException($"{playerId} is a host bot and cannot create a test room"));
@@ -99,6 +98,22 @@ internal class MatchMaker<G, S, A>(
             startingContainers.Add(
                 Task.Run(async () =>
                 {
+                    foreach (var container in _availableTestContainers.Keys)
+                    {
+                        if (_availableTestContainers.TryRemove(container, out _))
+                        {
+                            logger.LogInformation("Starting up host bot {botId}", container);
+                            Result<Unit> startResult = await dockerService.StartContainerWithIdAsync(container);
+                            if (!startResult.IsSuccess)
+                            {
+                                logger.LogError("Couldn't start the container with id: {botId}", container);
+                                continue;
+                            }
+                            _playerRooms[container] = room;
+                            return;
+                        }
+                    }
+
                     // Right now this will only ever spin up 1 container since we're limiting it to 1v1 for now
                     // Will add the Task.WhenAll in #164
                     var botId = Guid.NewGuid().ToString("N");
@@ -138,5 +153,9 @@ internal class MatchMaker<G, S, A>(
     public void RemovePlayer(string playerId)
     {
         _playerRooms.TryRemove(playerId, out _);
+        if (_hostBotIds.ContainsKey(playerId))
+        {
+            _availableTestContainers.TryAdd(playerId, true);
+        }
     }
 }
