@@ -25,11 +25,17 @@ export function createParticipant(
   db: Database.Database = getDb(),
 ): CreatedParticipant {
   return db.transaction(() => {
-    const secret = generateSecret();
-    const { id: participantId } = db
-      .prepare < string[], {id: number }>("INSERT INTO users (token_hash, role) VALUES (?, ?) RETURNING id")
-      .get(secret, Role.Participant)!;
-    const token = `PARTICIPANT-${participantId}-${secret}`;
+    // The token embeds the participant ID, which only exists after the insert,
+    // so the row starts with a unique placeholder hash and is updated in place.
+    const { lastInsertRowid } = db
+      .prepare("INSERT INTO users (token_hash, role) VALUES (?, ?)")
+      .run(`pending-${generateSecret()}`, Role.Participant);
+    const participantId = Number(lastInsertRowid);
+    const token = `PARTICIPANT-${participantId}-${generateSecret()}`;
+    db.prepare("UPDATE users SET token_hash = ? WHERE id = ?").run(
+      hashToken(token),
+      participantId,
+    );
     return { participantId, token };
   })();
 }
