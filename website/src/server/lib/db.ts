@@ -11,7 +11,7 @@ const MIGRATIONS: string[] = [
   /* users table:
    * id: (PK) Auto-incrementing user ID for routing, API calls, and relations.
    * token_hash: Unique SHA-256 hash of the login token (raw token not stored).
-   * role: Permission level; either admin or participant (for now). 
+   * role: Permission level; either admin or participant (for now).
    */
   `CREATE TABLE users (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,4 +52,8 @@ export function getDb(): Database.Database {
   migrate(newDb);
   db = newDb;
   return db;
+}
+
+export function mergeDb(db: Database.Database = getDb()) {
+  db.pragma("wal_checkpoint(TRUNCATE)")
 }
