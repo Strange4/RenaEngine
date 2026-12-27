@@ -15,5 +15,4 @@ next-env.d.ts
 /CLAUDE.md
 
 # SQLite database files
-data/
-*.db
+data/*.db*

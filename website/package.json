@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "merge-db": "ts-node --project tsconfig.scripts.json data/merge.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",
