@@ -1,8 +1,12 @@
 // AI contribution: No substantial AI-generated code
 using System.Collections.Concurrent;
+
 using LanguageExt;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+
 using Rena.GameEngine;
 using Rena.Server.DockerManager;
 using Rena.Server.Rendering;
@@ -93,16 +97,15 @@ internal class MatchMaker<G, S, A>(
         }
 
         // TODO #164 add _availableTestContainers check so that we aren't always making new ones
-        List<Task> startingContainers = [];
+        List<Task<Result<Unit>>> startingContainers = [];
         for (int i = 1; i < numPlayers; i++)
         {
             startingContainers.Add(
                 Task.Run(async () =>
                 {
-                    // Right now this will only ever spin up 1 container since we're limiting it to 1v1 for now
-                    // Will add the Task.WhenAll in #164
                     var botId = Guid.NewGuid().ToString("N");
                     _hostBotIds.TryAdd(botId, true);
+                    _playerRooms[botId] = room;
 
                     // TODO get the game url from constructor?
                     // TODO set the container paramaters (somehow) to map host.docker.internal to the proper gateway
@@ -115,15 +118,24 @@ internal class MatchMaker<G, S, A>(
                     // TODO #164 add graceful retry or let caller know it failed
                     if (!result.IsSuccess)
                     {
+                        _hostBotIds.Remove(botId, out _);
+                        _playerRooms.Remove(botId, out _);
                         logger.LogError("Couldn't start the container with id: {botId}", botId);
-                        throw result.Exception!;
                     }
-                    _playerRooms[botId] = room;
+                    return result;
                 })
             );
         }
 
-        await Task.WhenAll(startingContainers);
+        Result<Unit>[] results = await Task.WhenAll(startingContainers);
+
+        foreach (Result<Unit> result in results)
+        {
+            (!result.IsSuccess)
+            {
+                return new(result.Exception!);
+            }
+        }
 
         return new(room);
     }

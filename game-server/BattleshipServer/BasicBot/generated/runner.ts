@@ -14,6 +14,7 @@ async function sleep(ms: number): Promise<void> {
 }
 
 async function websocketURL(): Promise<URL> {
+  return new URL("http://localhost:5000/game/connect/test/1");
   if (process.env.URL) {
     return new URL(process.env.URL);
   }

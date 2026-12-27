@@ -2,6 +2,8 @@
 import Play, { URL, PLAYER_TOKEN, TURN_DELAY } from "../main.ts";
 import { State, Action } from "./gameTypes.ts";
 
+throw new Error("Fail");
+
 const url = process.env.URL || URL;
 const delay = Number(process.env.TURN_DELAY) || TURN_DELAY;
 

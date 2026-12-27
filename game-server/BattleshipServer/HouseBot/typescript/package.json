@@ -4,7 +4,7 @@
     "build": "tsc",
     "start": "node build/generated/runner.js",
     "dev": "tsx generated/runner.ts",
-    "export": "npm run build && zip -q -r -X ../typescript_bot.zip tsconfig.json package.json package-lock.json main.ts generated",
+    "export": "bestzip ../typescript_bot.zip tsconfig.json package.json package-lock.json main.ts generated",
     "start:export": "npm run export && npm run start"
   },
   "dependencies": {
@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "bestzip": "^4.0.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

@@ -2,6 +2,8 @@
 import Play, { URL as playerGivenURL, PLAYER_TOKEN, TURN_DELAY } from "../main.ts";
 import { State, Action } from "./gameTypes.ts";
 
+throw new Error("This should fail");
+
 const delay = Number(process.env.TURN_DELAY) || TURN_DELAY;
 
 async function sleep(ms: number): Promise<void> {
