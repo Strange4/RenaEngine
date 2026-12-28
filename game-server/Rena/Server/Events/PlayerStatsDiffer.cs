@@ -5,7 +5,6 @@ internal class PlayerStatsDiffer
 {
     public static PlayerStatsDiff? GetDiff(PlayerStatistics? oldStat, PlayerStatistics? newStat)
     {
-
         Dictionary<string, object> allOldStatistics = oldStat?.OtherStats?.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value) ?? [];
         Dictionary<string, object> allNewStatistics = newStat?.OtherStats?.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value) ?? [];
 
@@ -24,6 +23,7 @@ internal class PlayerStatsDiffer
         if (updated.Count == 0 && removed.Count == 0)
             return null;
 
+        // csharpier-ignore
         return new()
         {
             Updated = updated.Count == 0 ? null : updated,
