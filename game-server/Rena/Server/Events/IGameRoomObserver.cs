@@ -1,3 +1,4 @@
+// AI contribution: No substantial AI-generated code
 namespace Rena.Server.Events;
 
 /// <summary>Watches the renderables being produced every update in a game</summary>

@@ -96,10 +96,7 @@ public class RenderStreamTests
 
         // StreamReader has ReadLineAsync useful for SSE
         using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
-        string? eventLine = await streamReader.ReadLineAsync(cts.Token);
-        string? dataLine = await streamReader.ReadLineAsync(cts.Token);
 
-        Assert.That(eventLine, Is.EqualTo("event: change"));
         string expectedJson = """
         {
             "index": 0,
@@ -120,9 +117,7 @@ public class RenderStreamTests
             ]
         }
 """;
-        string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
-        string expectedData = $"data: {serializedJson}";
-        Assert.That(dataLine, Is.EqualTo(expectedData));
+        await ReadAndExpectJsonEvent(streamReader, expectedJson, cts.Token);
 
         cts.Cancel();
     }
@@ -141,19 +136,15 @@ public class RenderStreamTests
         this._gameRoomManager.GetBroadcasterForPlayer("pid3").SetGameState([], []);
 
         using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
-        string? eventLine = await streamReader.ReadLineAsync(cts.Token);
-        string? dataLine = await streamReader.ReadLineAsync(cts.Token);
 
-        Assert.That(eventLine, Is.EqualTo("event: change"));
         string expectedJson = """
         {
             "index": 0,
             "events": []
         }
 """;
-        string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
-        string expectedData = $"data: {serializedJson}";
-        Assert.That(dataLine, Is.EqualTo(expectedData));
+
+        await ReadAndExpectJsonEvent(streamReader, expectedJson, cts.Token);
 
         cts.Cancel();
     }
@@ -193,10 +184,7 @@ public class RenderStreamTests
 
         // StreamReader has ReadLineAsync useful for SSE
         using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
-        string? eventLine = await streamReader.ReadLineAsync(cts.Token);
-        string? dataLine = await streamReader.ReadLineAsync(cts.Token);
 
-        Assert.That(eventLine, Is.EqualTo("event: change"));
         string expectedJson = """
         {
             "index": 0,
@@ -220,18 +208,102 @@ public class RenderStreamTests
                 {
                     "pid4":
                     {
-                        "score": 1,
-                        "color": "blue"
+                        "updated": { "score": 1, "color": "blue"}
                     }
                 }
             }
             ]
         }
 """;
-        string serializedJson = JsonSerializer.Serialize(JsonDocument.Parse(expectedJson));
-        string expectedData = $"data: {serializedJson}";
-        Assert.That(dataLine, Is.EqualTo(expectedData));
+        await ReadAndExpectJsonEvent(streamReader, expectedJson, cts.Token);
 
         cts.Cancel();
+    }
+
+    [Test]
+    public async Task RenderStreamEndpoint_SendsRemovedStatistics()
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken.None);
+
+        using HttpRequestMessage request = new(HttpMethod.Get, "/render/stream/pid5");
+        using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
+
+        this._gameRoomManager.GetBroadcasterForPlayer("pid5")
+            .SetGameState(
+                [],
+                new()
+                {
+                    {
+                        "pid5",
+                        new() { Score = 1, Color = "blue" }
+                    },
+                }
+            );
+        this._gameRoomManager.GetBroadcasterForPlayer("pid5").SetGameState([], []);
+
+        // StreamReader has ReadLineAsync useful for SSE
+        using StreamReader streamReader = new(await response.Content.ReadAsStreamAsync(cts.Token));
+
+        string expectedFirstUpdate = """
+        {
+            "index": 0,
+            "events": [
+            {
+                "eventType": "PLAYER_STATS_CHANGE",
+                "playerStatistics":
+                {
+                    "pid5":
+                    {
+                        "updated": { "score": 1, "color": "blue"}
+                    }
+                }
+            }
+            ]
+        }
+""";
+        await ReadAndExpectJsonEvent(streamReader, expectedFirstUpdate, cts.Token);
+
+        string expectedSecondUpdate = """
+        {
+            "index": 1,
+            "events": [
+            {
+                "eventType": "PLAYER_STATS_CHANGE",
+                "playerStatistics":
+                {
+                    "pid5":
+                    {
+                        "removed": ["color", "score"]
+                    }
+                }
+            }
+            ]
+        }
+""";
+
+        await ReadAndExpectJsonEvent(streamReader, expectedSecondUpdate, cts.Token);
+
+        cts.Cancel();
+    }
+
+    private static async Task ReadAndExpectJsonEvent(StreamReader reader, string json, CancellationToken token)
+    {
+        string? eventLine = await reader.ReadLineAsync(token);
+        if (eventLine == "")
+            eventLine = await reader.ReadLineAsync(token);
+        string? dataLine = await reader.ReadLineAsync(token);
+
+        Assert.That(eventLine, Is.EqualTo("event: change"));
+        Assert.That(dataLine, Does.StartWith("data: "));
+
+        JsonDocument expectedData = JsonDocument.Parse(json);
+        JsonDocument actualData = JsonDocument.Parse(dataLine["data: ".Length..]);
+        Assert.That(
+            JsonElement.DeepEquals(expectedData.RootElement, actualData.RootElement),
+            $"{expectedData.RootElement} \n\n {actualData.RootElement}"
+        );
     }
 }

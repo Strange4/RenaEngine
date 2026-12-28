@@ -64,6 +64,6 @@ internal class GameRenderableDiff : GameRenderable
 
 internal class RenderableChangeEvent
 {
-    public string EventType { get; init; } = "RENDERABLE_CHANGE";
+    public string EventType { get; } = "RENDERABLE_CHANGE";
     public required List<GameRenderableDiff> Changes { get; init; }
 }

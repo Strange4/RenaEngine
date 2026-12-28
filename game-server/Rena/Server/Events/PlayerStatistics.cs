@@ -13,25 +13,22 @@ public class PlayerStatistics
 internal readonly struct PlayerStatsDiff
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Score { get; init; }
+    public Dictionary<string, object>? Updated { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Color { get; init; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Dictionary<string, string>? OtherStats { get; init; }
+    public List<string>? Removed { get; init; }
 
     public override bool Equals(object? other)
     {
         if (other == null || other is not PlayerStatsDiff otherDiff)
             return false;
 
-        return otherDiff.Score == this.Score && otherDiff.Color == this.Color && DictionariesEquals(this.OtherStats, otherDiff.OtherStats);
+        return DictionariesEquals(this.Updated, otherDiff.Updated) && ListsEquals(this.Removed, otherDiff.Removed);
     }
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(this.Score, this.Color, this.OtherStats);
+        return HashCode.Combine(this.Updated, this.Removed);
     }
 
     // Source - https://stackoverflow.com/a/3804455
@@ -57,6 +54,16 @@ internal readonly struct PlayerStatsDiff
                 return false;
         }
         return true;
+    }
+
+    private static bool ListsEquals<TKey>(List<TKey>? list1, List<TKey>? list2)
+    {
+        if (list1 == list2)
+            return true;
+        if ((list1 == null) || (list2 == null))
+            return false;
+
+        return list1.SequenceEqual(list2);
     }
 }
 

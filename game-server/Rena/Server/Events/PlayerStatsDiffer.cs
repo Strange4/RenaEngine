@@ -3,66 +3,51 @@ namespace Rena.Server.Events;
 
 internal class PlayerStatsDiffer
 {
-    public static PlayerStatsDiff? GetDiff(PlayerStatistics? oldStat, PlayerStatistics newStat)
+    public static PlayerStatsDiff? GetDiff(PlayerStatistics? oldStat, PlayerStatistics? newStat)
     {
-        if (oldStat == null)
-        {
-            return new()
-            {
-                Score = newStat.Score,
-                Color = newStat.Color,
-                OtherStats = newStat.OtherStats,
-            };
-        }
-        int? scoreDiff = null;
-        string? colorDiff = null;
-        Dictionary<string, string>? otherStatsDiff = DiffOtherStats(oldStat.OtherStats, newStat.OtherStats);
 
-        if (oldStat.Score != newStat.Score)
-            scoreDiff = newStat.Score;
-        if (oldStat.Color != newStat.Color)
-            colorDiff = newStat.Color;
+        Dictionary<string, object> allOldStatistics = oldStat?.OtherStats?.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value) ?? [];
+        Dictionary<string, object> allNewStatistics = newStat?.OtherStats?.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value) ?? [];
 
-        bool noChange = scoreDiff == null && colorDiff == null && otherStatsDiff == null;
-        if (noChange)
+        if (oldStat?.Color != null)
+            allOldStatistics["color"] = oldStat.Color;
+        if (oldStat?.Score != null)
+            allOldStatistics["score"] = oldStat.Score;
+
+        if (newStat?.Color != null)
+            allNewStatistics["color"] = newStat.Color;
+        if (newStat?.Score != null)
+            allNewStatistics["score"] = newStat.Score;
+
+        (Dictionary<string, object> updated, HashSet<string> removed) = DiffStats(allOldStatistics, allNewStatistics);
+
+        if (updated.Count == 0 && removed.Count == 0)
             return null;
 
         return new()
         {
-            Score = scoreDiff,
-            Color = colorDiff,
-            OtherStats = otherStatsDiff,
+            Updated = updated.Count == 0 ? null : updated,
+            Removed = removed.Count == 0 ? null : [.. removed.Order()]
         };
     }
 
-    private static Dictionary<string, string>? DiffOtherStats(Dictionary<string, string>? oldStat, Dictionary<string, string>? newStat)
+    private static (Dictionary<string, object>, HashSet<string>) DiffStats(Dictionary<string, object> oldStat, Dictionary<string, object> newStat)
     {
-        if (newStat == null)
-            return null;
+        Dictionary<string, object> updated = new(newStat.Count);
 
-        if (oldStat == null)
-            return newStat;
+        foreach (KeyValuePair<string, object> kvp in newStat)
+        {
+            if (!oldStat.TryGetValue(kvp.Key, out object? oldValue) || !Equals(kvp.Value, oldValue))
+                updated.Add(kvp.Key, kvp.Value);
+        }
 
-        Dictionary<string, string> otherStatChange = newStat
-            .Select(kvp =>
-            {
-                if (!oldStat.TryGetValue(kvp.Key, out string? oldStatValue))
-                {
-                    return (kvp.Key, kvp.Value);
-                }
-                if (kvp.Value != oldStatValue)
-                {
-                    return (kvp.Key, kvp.Value);
-                }
-                return (kvp.Key, (string?)null);
-            })
-            .Filter(statAndDiff => statAndDiff.Item2 != null)
-            .Select(statAndDiff => (statAndDiff.Key, statAndDiff.Item2!))
-            .ToDictionary();
+        HashSet<string> removed = new(oldStat.Count);
+        foreach (string key in oldStat.Keys)
+        {
+            if (!newStat.ContainsKey(key))
+                removed.Add(key);
+        }
 
-        if (otherStatChange.Count == 0)
-            return null;
-
-        return otherStatChange;
+        return (updated, removed);
     }
 }

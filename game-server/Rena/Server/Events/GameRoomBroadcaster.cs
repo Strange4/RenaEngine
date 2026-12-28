@@ -82,18 +82,26 @@ internal class GameRoomBroadcaster : IGameRoomObserver
 
     private PlayerStatsChangeEvent? CreatePlayerStatsChangeEvent(Dictionary<string, PlayerStatistics> newPlayerStats)
     {
-        Dictionary<string, PlayerStatsDiff> playerToDiff = newPlayerStats
-            .Select(kvp =>
-            {
-                PlayerStatistics newStat = kvp.Value;
-                _lastPlayerStatistics.TryGetValue(kvp.Key, out PlayerStatistics? oldStat);
+        Dictionary<string, PlayerStatsDiff> playerToDiff = new(Math.Max(this._lastPlayerStatistics.Count, newPlayerStats.Count));
 
-                PlayerStatsDiff? diff = PlayerStatsDiffer.GetDiff(oldStat, newStat);
-                return (kvp.Key, diff);
-            })
-            .Filter(playerAndDiff => playerAndDiff.diff != null)
-            .Select(playerAndDiff => (playerAndDiff.Key, playerAndDiff.diff!.Value))
-            .ToDictionary();
+        foreach (KeyValuePair<string, PlayerStatistics> kvp in newPlayerStats)
+        {
+            _lastPlayerStatistics.TryGetValue(kvp.Key, out PlayerStatistics? oldStat);
+
+            PlayerStatsDiff? diff = PlayerStatsDiffer.GetDiff(oldStat, kvp.Value);
+            if (diff != null)
+                playerToDiff.Add(kvp.Key, diff.Value);
+        }
+
+        foreach (KeyValuePair<string, PlayerStatistics> kvp in this._lastPlayerStatistics)
+        {
+            if (!newPlayerStats.ContainsKey(kvp.Key))
+            {
+                PlayerStatsDiff? diff = PlayerStatsDiffer.GetDiff(kvp.Value, null);
+                if (diff != null)
+                    playerToDiff.Add(kvp.Key, diff.Value);
+            }
+        }
 
         if (playerToDiff.Count == 0)
             return null;
