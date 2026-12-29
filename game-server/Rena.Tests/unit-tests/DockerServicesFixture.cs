@@ -13,6 +13,7 @@ internal sealed class DockerServicesFixture : IDisposable
     public Mock<IImageOperations> Images { get; } = new();
     public Mock<ILogger> Logger { get; } = new();
     public IList<ContainerListResponse> ContainerResponses { get; set; } = [];
+    public ContainerInspectResponse ContainerInspectResponse { get; set; } = new() { State = new ContainerState() };
     public IList<ImagesListResponse> ImageResponses { get; set; } = [];
     public CreateContainerResponse CreateContainerResponse { get; } = new() { ID = "container-xyz" };
 
@@ -22,6 +23,8 @@ internal sealed class DockerServicesFixture : IDisposable
         this.DockerClient.Setup(client => client.Images).Returns(this.Images.Object);
         this.Containers.Setup(operations => operations.ListContainersAsync(It.IsAny<ContainersListParameters>(), default))
             .Returns(() => Task.FromResult(this.ContainerResponses));
+        this.Containers.Setup(operations => operations.InspectContainerAsync(It.IsAny<string>(), default))
+            .Returns(() => Task.FromResult(this.ContainerInspectResponse));
         this.Containers.Setup(operations => operations.CreateContainerAsync(It.IsAny<CreateContainerParameters>(), default))
             .Returns(() => Task.FromResult(this.CreateContainerResponse));
         this.Containers.Setup(operations => operations.StartContainerAsync(It.IsAny<string>(), It.IsAny<ContainerStartParameters>(), default))

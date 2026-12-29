@@ -56,6 +56,122 @@ public class DockerContainerServiceTests
         Assert.That(IsFailure(result), Is.True);
     }
 
+    [TestCase("created", 1, ContainerRunStatus.Created)]
+    [TestCase("restarting", 1, ContainerRunStatus.Restarting)]
+    [TestCase("running", 1, ContainerRunStatus.Running)]
+    [TestCase("removing", 1, ContainerRunStatus.Removing)]
+    [TestCase("paused", 1, ContainerRunStatus.Paused)]
+    [TestCase("exited", 0, ContainerRunStatus.Succeeded)]
+    [TestCase("exited", 1, ContainerRunStatus.Failed)]
+    [TestCase("dead", 1, ContainerRunStatus.Dead)]
+    public async Task GetContainerStatusAsync_MapsDockerStateToRunStatus(string state, long exitCode, ContainerRunStatus expected)
+    {
+        this._fixture.ContainerInspectResponse = new ContainerInspectResponse
+        {
+            State = new ContainerState { Status = state, ExitCode = exitCode },
+        };
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsSuccess(result), Is.True);
+        result.IfSucc(status =>
+        {
+            Assert.That(status.Status, Is.EqualTo(expected));
+            Assert.That(
+                status.ExitCode,
+                Is.EqualTo(expected is ContainerRunStatus.Succeeded or ContainerRunStatus.Failed or ContainerRunStatus.Dead ? exitCode : null)
+            );
+        });
+        this._fixture.Containers.Verify(operations => operations.InspectContainerAsync("container-123", default), Times.Once);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public async Task GetContainerStatusAsync_PreservesExitCodeForExitedContainer(long exitCode)
+    {
+        this._fixture.ContainerInspectResponse = new ContainerInspectResponse
+        {
+            State = new ContainerState { Status = "exited", ExitCode = exitCode },
+        };
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsSuccess(result), Is.True);
+        result.IfSucc(status =>
+        {
+            Assert.That(status.Status, Is.EqualTo(exitCode == 0 ? ContainerRunStatus.Succeeded : ContainerRunStatus.Failed));
+            Assert.That(status.ExitCode, Is.EqualTo(exitCode));
+        });
+    }
+
+    [Test]
+    public async Task GetContainerStatusAsync_ReturnsFailureForUnsupportedState()
+    {
+        this._fixture.ContainerInspectResponse = new ContainerInspectResponse { State = new ContainerState { Status = "unknown" } };
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsFailure(result), Is.True);
+    }
+
+    [Test]
+    public async Task GetContainerStatusAsync_ReturnsFailureWhenDockerApiFails()
+    {
+        this._fixture.Containers.Setup(operations => operations.InspectContainerAsync("container-123", default))
+            .ThrowsAsync(new DockerApiException(System.Net.HttpStatusCode.NotFound, "Not Found"));
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsFailure(result), Is.True);
+    }
+
+    [Test]
+    public async Task GetContainerStatusAsync_ReturnsFailureWhenUnexpectedErrorOccurs()
+    {
+        this._fixture.Containers.Setup(operations => operations.InspectContainerAsync("container-123", default))
+            .ThrowsAsync(new InvalidOperationException("Unexpected"));
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsFailure(result), Is.True);
+    }
+
+    [Test]
+    public async Task GetContainerLogsAsync_ReturnsFailureWhenDockerApiFails()
+    {
+        this._fixture.Containers.Setup(operations =>
+                operations.GetContainerLogsAsync("container-123", false, It.IsAny<ContainerLogsParameters>(), default)
+            )
+            .ThrowsAsync(new DockerApiException(System.Net.HttpStatusCode.NotFound, "Not Found"));
+
+        var result = await this._service.GetContainerLogsAsync("container-123");
+
+        Assert.That(IsFailure(result), Is.True);
+        this._fixture.Containers.Verify(
+            operations =>
+                operations.GetContainerLogsAsync(
+                    "container-123",
+                    false,
+                    It.Is<ContainerLogsParameters>(parameters => parameters.ShowStdout == true && parameters.ShowStderr == true),
+                    default
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GetContainerLogsAsync_ReturnsFailureWhenUnexpectedErrorOccurs()
+    {
+        this._fixture.Containers.Setup(operations =>
+                operations.GetContainerLogsAsync("container-123", false, It.IsAny<ContainerLogsParameters>(), default)
+            )
+            .ThrowsAsync(new InvalidOperationException("Unexpected"));
+
+        var result = await this._service.GetContainerLogsAsync("container-123");
+
+        Assert.That(IsFailure(result), Is.True);
+    }
+
     [Test]
     public async Task CreateContainerAsync_SetsImageAndNameOnProvidedParameters()
     {

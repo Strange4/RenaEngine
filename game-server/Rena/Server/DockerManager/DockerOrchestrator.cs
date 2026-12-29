@@ -18,6 +18,8 @@ public interface IDockerService
         Option<IDictionary<string, string>> buildArgs = default
     );
     public Task<Result<Unit>> StartContainerWithIdAsync(string containerId);
+    public Task<Result<ContainerStatus>> GetContainerStatusAsync(string containerId);
+    public Task<Result<MultiplexedStream>> GetContainerLogsAsync(string containerId);
     public Task<Result<Unit>> CreateAndStartContainerWithIdAsync(
         string containerId,
         string imageId,
@@ -157,5 +159,15 @@ public class DockerService : AbstractDockerService, IDockerService
     public Task<Result<Unit>> StartContainerWithIdAsync(string containerId)
     {
         return this._containers.StartContainerAsync(containerId);
+    }
+
+    public Task<Result<ContainerStatus>> GetContainerStatusAsync(string containerId)
+    {
+        return this._containers.GetContainerStatusAsync(containerId);
+    }
+
+    public Task<Result<MultiplexedStream>> GetContainerLogsAsync(string containerId)
+    {
+        return this._containers.GetContainerLogsAsync(containerId);
     }
 }
