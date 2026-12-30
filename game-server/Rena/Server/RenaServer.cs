@@ -42,6 +42,12 @@ public class RenaServer<G, S, A>
             {
                 await matchMaker.BuildHostBotImage("host-bot-image-id", options.HouseBotZipPath, options.HouseBotDockerfile, "typescript");
             }
+            catch (TimeoutException e)
+            {
+                logger.LogError("The request to build the house bot docker image has timed out. Please ensure that the docker service is properly running on the machine before trying again.");
+                logger.LogDebug("{message}\n{stacktrace}", e.Message, e.StackTrace);
+                Environment.Exit(1);
+            }
             catch (Exception e)
             {
                 logger.LogError("Failed to build house bot docker image\n{error message}", e.Message);
