@@ -1,6 +1,9 @@
 // AI contribution: No substantial AI-generated code
+using Docker.DotNet;
+using LanguageExt.Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
 using Rena.Server.GameSockets;
 
@@ -33,9 +36,18 @@ public class RenaServer<G, S, A>
 
         using (var scope = app.Services.CreateScope())
         {
-            // TODO (#164) see if we have the docker in docker setup done
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<IMatchMaker<G, S, A>>>();
             var matchMaker = scope.ServiceProvider.GetRequiredService<IMatchMaker<G, S, A>>();
-            await matchMaker.BuildHostBotImage("host-bot-image-id", options.HouseBotZipPath, options.HouseBotDockerfile, "typescript");
+            try
+            {
+                await matchMaker.BuildHostBotImage("host-bot-image-id", options.HouseBotZipPath, options.HouseBotDockerfile, "typescript");
+            }
+            catch (Exception e)
+            {
+                logger.LogError("Failed to build house bot docker image\n{error message}", e.Message);
+                logger.LogDebug("{}", e.StackTrace);
+                Environment.Exit(1);
+            }
         }
 
         app.UseWebSockets();
