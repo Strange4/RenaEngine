@@ -44,7 +44,9 @@ public class RenaServer<G, S, A>
             }
             catch (TimeoutException e)
             {
-                logger.LogError("The request to build the house bot docker image has timed out. Please ensure that the docker service is properly running on the machine before trying again.");
+                logger.LogError(
+                    "The request to build the house bot docker image has timed out. Please ensure that the docker service is properly running on the machine before trying again."
+                );
                 logger.LogDebug("{message}\n{stacktrace}", e.Message, e.StackTrace);
                 Environment.Exit(1);
             }
