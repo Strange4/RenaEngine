@@ -13,6 +13,7 @@ services:
       RenaOptions__ServerPort: ${RenaOptions__ServerPort:-5000}
       RenaOptions__AdminToken: ${ADMIN_TOKEN:-ADMIN-change-me}
       RenaOptions__ReplaysDirectory: ${RenaOptions__ReplaysDirectory:-./replays}
+      RenaOptions__ContainerLogsDirectory: /app/container-logs
       RenaOptions__UploadsDirectory: ${RenaOptions__UploadsDirectory:-./uploads}
       RenaOptions__HouseBotZipPath: ${RenaOptions__HouseBotZipPath:-./HouseBot/typescript_bot.zip}
 
@@ -25,6 +26,7 @@ services:
       - game-server-network
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - container-logs:/app/container-logs
     group_add:
       - "${DOCKER_GID:?'Set DOCKER_GID in your .env file'}"
 
@@ -52,4 +54,5 @@ networks:
     driver: bridge
 
 volumes:
+  container-logs:
   website-data:
