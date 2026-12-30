@@ -23,7 +23,8 @@ public interface IDockerService
     public Task<Result<Unit>> CreateAndStartContainerWithIdAsync(
         string containerId,
         string imageId,
-        Option<IDictionary<string, string>> envVars = default
+        Option<IDictionary<string, string>> envVars = default,
+        Option<IDictionary<string, string>> labels = default
     );
     public Task<Result<Unit>> KillContainerWithIdAsync(string containerId);
     public Task<Result<Unit>> DeleteContainerWithIdAsync(string containerId);
@@ -55,12 +56,14 @@ public class DockerService : AbstractDockerService, IDockerService
     public async Task<Result<Unit>> CreateAndStartContainerWithIdAsync(
         string containerId,
         string imageId,
-        Option<IDictionary<string, string>> envVars = default
+        Option<IDictionary<string, string>> envVars = default,
+        Option<IDictionary<string, string>> labels = default
     )
     {
         var createParameters = new CreateContainerParameters
         {
             Env = envVars.IfNone(new Dictionary<string, string>()).Select(pair => $"{pair.Key}={pair.Value}").ToList(),
+            Labels = labels.IfNone(new Dictionary<string, string>()),
         };
         Result<CreateContainerResponse> created = await this._containers.CreateContainerAsync(imageId, containerId, createParameters);
 
