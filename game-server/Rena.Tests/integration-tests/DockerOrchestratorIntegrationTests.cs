@@ -88,15 +88,13 @@ public sealed class DockerOrchestratorIntegrationTests
             Assert.That(this._api.BuildContext, Does.ContainKey("Dockerfile"));
             Assert.That(this._api.BuildContext["Dockerfile"], Does.Contain("CMD [\"/run.sh\"]"));
 
-            using (
-                var logs = await this._dockerClient!.Containers.GetContainerLogsAsync(
-                    this._api.ContainerId,
-                    tty: false,
-                    new ContainerLogsParameters { ShowStdout = true, ShowStderr = true }
-                )
-            )
+            var logsResult = await this._orchestrator.GetContainerLogsAsync(this._api.ContainerId);
+            MultiplexedStream? logs = null;
+            logsResult.IfSucc(stream => logs = stream);
+            Assert.That(logs, Is.Not.Null, "The orchestrator should return the container logs.");
+            using (logs!)
             {
-                (string stdout, string stderr) = await logs.ReadOutputToEndAsync(CancellationToken.None);
+                (string stdout, string stderr) = await logs!.ReadOutputToEndAsync(CancellationToken.None);
                 Assert.That(stdout + stderr, Is.EqualTo(expectedOutput), "The container should log the ZIP payload.");
             }
 

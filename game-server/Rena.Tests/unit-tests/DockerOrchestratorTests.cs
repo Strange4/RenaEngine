@@ -231,15 +231,20 @@ public class DockerOrchestratorTests
     {
         this._fixture.ContainerResponses = [new() { ID = this._fixture.CreateContainerResponse.ID }];
         Dictionary<string, string> envVars = new() { ["PLAYER_MESSAGE"] = "hello" };
+        Dictionary<string, string> labels = new() { ["rena.participant-id"] = "42", ["rena.run-id"] = "run-123" };
 
-        var result = await this._service.CreateAndStartContainerWithIdAsync("player-123", "image-123", envVars);
+        var result = await this._service.CreateAndStartContainerWithIdAsync("player-123", "image-123", envVars, labels);
 
         Assert.That(IsSuccess(result), Is.True);
         this._fixture.Containers.Verify(
             operations =>
                 operations.CreateContainerAsync(
                     It.Is<CreateContainerParameters>(parameters =>
-                        parameters.Name == "player-123" && parameters.Image == "image-123" && parameters.Env.Contains("PLAYER_MESSAGE=hello")
+                        parameters.Name == "player-123"
+                        && parameters.Image == "image-123"
+                        && parameters.Env.Contains("PLAYER_MESSAGE=hello")
+                        && parameters.Labels["rena.participant-id"] == "42"
+                        && parameters.Labels["rena.run-id"] == "run-123"
                     ),
                     default
                 ),

@@ -19,6 +19,8 @@ public record class RenaOptions
 
     public string UploadsDirectory { get; set; } = "./uploads";
 
+    public string ContainerLogsDirectory { get; set; } = "./container-logs";
+
     public uint MaxZipFileSizeBytes { get; set; } = 1 << 23; // 8 MiB
 
     public string AdminToken { get; set; } = "ADMIN-change-me";

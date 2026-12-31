@@ -18,10 +18,13 @@ public interface IDockerService
         Option<IDictionary<string, string>> buildArgs = default
     );
     public Task<Result<Unit>> StartContainerWithIdAsync(string containerId);
+    public Task<Result<ContainerStatus>> GetContainerStatusAsync(string containerId);
+    public Task<Result<MultiplexedStream>> GetContainerLogsAsync(string containerId);
     public Task<Result<Unit>> CreateAndStartContainerWithIdAsync(
         string containerId,
         string imageId,
-        Option<IDictionary<string, string>> envVars = default
+        Option<IDictionary<string, string>> envVars = default,
+        Option<IDictionary<string, string>> labels = default
     );
     public Task<Result<Unit>> KillContainerWithIdAsync(string containerId);
     public Task<Result<Unit>> DeleteContainerWithIdAsync(string containerId);
@@ -53,12 +56,14 @@ public class DockerService : AbstractDockerService, IDockerService
     public async Task<Result<Unit>> CreateAndStartContainerWithIdAsync(
         string containerId,
         string imageId,
-        Option<IDictionary<string, string>> envVars = default
+        Option<IDictionary<string, string>> envVars = default,
+        Option<IDictionary<string, string>> labels = default
     )
     {
         var createParameters = new CreateContainerParameters
         {
             Env = envVars.IfNone(new Dictionary<string, string>()).Select(pair => $"{pair.Key}={pair.Value}").ToList(),
+            Labels = labels.IfNone(new Dictionary<string, string>()),
         };
         Result<CreateContainerResponse> created = await this._containers.CreateContainerAsync(imageId, containerId, createParameters);
 
@@ -157,5 +162,15 @@ public class DockerService : AbstractDockerService, IDockerService
     public Task<Result<Unit>> StartContainerWithIdAsync(string containerId)
     {
         return this._containers.StartContainerAsync(containerId);
+    }
+
+    public Task<Result<ContainerStatus>> GetContainerStatusAsync(string containerId)
+    {
+        return this._containers.GetContainerStatusAsync(containerId);
+    }
+
+    public Task<Result<MultiplexedStream>> GetContainerLogsAsync(string containerId)
+    {
+        return this._containers.GetContainerLogsAsync(containerId);
     }
 }

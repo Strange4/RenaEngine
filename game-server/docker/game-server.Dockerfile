@@ -47,6 +47,6 @@ ARG RenaOptions__GenerationDirectory
 COPY --from=build --chown=app /app /app/
 COPY --from=build --chown=app /game-server/${GAME_NAME}/${RenaOptions__GenerationDirectory} /app/${RenaOptions__GenerationDirectory}/
 COPY docker/entrypoint.sh ./entrypoint.sh
-RUN mkdir -p /app/replays && chown app /app/replays
+RUN mkdir -p /app/replays /app/container-logs && chown app /app/replays /app/container-logs
 USER app
 ENTRYPOINT ["./entrypoint.sh"]

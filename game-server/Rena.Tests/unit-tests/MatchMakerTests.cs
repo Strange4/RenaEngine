@@ -32,7 +32,12 @@ public class MatchMakerTests
         );
 
         _dockerService
-            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>())
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
             .Returns(LanguageExt.Prelude.unit);
     }
 
@@ -148,6 +153,28 @@ public class MatchMakerTests
                 Arg.Is<LanguageExt.Option<IDictionary<string, string>>>(env =>
                     env.IfNone(() => new Dictionary<string, string>()).ContainsKey("URL")
                     && env.IfNone(() => new Dictionary<string, string>())["URL"].StartsWith("http://host.docker.internal:5000/game/connect/test/")
+                )
+            );
+    }
+
+    [Test]
+    public async Task GetTestRoom_LabelsBotContainerWithParticipantAndRunIds()
+    {
+        await this.BuildImage();
+
+        await _matchMaker.GetTestRoom("PLAYER-42", 2);
+
+        await _dockerService
+            .Received(1)
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Any<string>(),
+                Arg.Is(ImageId),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>(),
+                Arg.Is<LanguageExt.Option<IDictionary<string, string>>>(labels =>
+                    labels.IfNone(() => new Dictionary<string, string>()).ContainsKey("rena.participant-id")
+                    && labels.IfNone(() => new Dictionary<string, string>())["rena.participant-id"] == "42"
+                    && labels.IfNone(() => new Dictionary<string, string>()).ContainsKey("rena.run-id")
+                    && !string.IsNullOrWhiteSpace(labels.IfNone(() => new Dictionary<string, string>())["rena.run-id"])
                 )
             );
     }
