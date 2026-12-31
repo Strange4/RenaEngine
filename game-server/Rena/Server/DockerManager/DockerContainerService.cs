@@ -60,6 +60,10 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
         try
         {
             Result<ContainerListResponse> container = await this.GetContainerByIdAsync(id, false);
+            if (!container.IsSuccess)
+            {
+                container = await this.GetContainerByNameAsync(id, false);
+            }
             return await container.Match(
                 async c =>
                 {
@@ -160,6 +164,10 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
         try
         {
             Result<ContainerListResponse> container = await this.GetContainerByIdAsync(id);
+            if (!container.IsSuccess)
+            {
+                container = await this.GetContainerByNameAsync(id);
+            }
             return await container.Match(
                 async c =>
                 {

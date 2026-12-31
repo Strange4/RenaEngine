@@ -321,6 +321,16 @@ public class DockerOrchestratorTests
         );
     }
 
+    [Test]
+    public async Task GetContainerByNameAsync_DelegatesToContainerService()
+    {
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/test-name"] }];
+
+        var result = await this._service.GetContainerByNameAsync("test-name", false);
+
+        Assert.That(IsSuccess(result), Is.True);
+    }
+
     private sealed class TestDockerBuildContextStrategy(string languageName) : IDockerBuildContextStrategy
     {
         public string LanguageName => languageName;
