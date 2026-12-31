@@ -4,6 +4,7 @@ using Docker.DotNet.Models;
 using LanguageExt;
 using LanguageExt.Common;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using static LanguageExt.Prelude;
 
 namespace Rena.Server.DockerManager;
@@ -20,7 +21,7 @@ public enum ContainerRunStatus
     Dead,
 }
 
-public sealed record ContainerStatus(ContainerRunStatus Status, long? ExitCode);
+public sealed record ContainerStatus(ContainerRunStatus Status, long? ExitCode, string? HealthStatus = null, DateTimeOffset? FinishedAt = null);
 
 public interface IDockerContainerService
 {
@@ -144,7 +145,16 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
             long? exitCode = status is ContainerRunStatus.Succeeded or ContainerRunStatus.Failed or ContainerRunStatus.Dead
                 ? container.State.ExitCode
                 : null;
-            return new Result<ContainerStatus>(new ContainerStatus(status.Value, exitCode));
+            string? healthStatus = container.State.Health?.Status;
+            DateTimeOffset? finishedAt = DateTimeOffset.TryParse(
+                container.State.FinishedAt,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out DateTimeOffset parsedFinishedAt
+            )
+                ? parsedFinishedAt
+                : null;
+            return new Result<ContainerStatus>(new ContainerStatus(status.Value, exitCode, healthStatus, finishedAt));
         }
         catch (DockerApiException ex)
         {

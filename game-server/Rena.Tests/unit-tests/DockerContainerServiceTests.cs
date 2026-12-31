@@ -4,6 +4,7 @@ using Docker.DotNet.Models;
 using LanguageExt.Common;
 using Moq;
 using Rena.Server.DockerManager;
+using System.Globalization;
 
 namespace Rena.Tests.Unit;
 
@@ -83,6 +84,31 @@ public class DockerContainerServiceTests
             );
         });
         this._fixture.Containers.Verify(operations => operations.InspectContainerAsync("container-123", default), Times.Once);
+    }
+
+    [Test]
+    public async Task GetContainerStatusAsync_IncludesHealthAndFinishedAt()
+    {
+        const string finishedAt = "2026-12-31T01:00:00Z";
+        this._fixture.ContainerInspectResponse = new ContainerInspectResponse
+        {
+            State = new ContainerState
+            {
+                Status = "exited",
+                ExitCode = 1,
+                FinishedAt = finishedAt,
+                Health = new() { Status = "unhealthy" },
+            },
+        };
+
+        var result = await this._service.GetContainerStatusAsync("container-123");
+
+        Assert.That(IsSuccess(result), Is.True);
+        result.IfSucc(status =>
+        {
+            Assert.That(status.HealthStatus, Is.EqualTo("unhealthy"));
+            Assert.That(status.FinishedAt, Is.EqualTo(DateTimeOffset.Parse(finishedAt, CultureInfo.InvariantCulture)));
+        });
     }
 
     [TestCase(0)]
