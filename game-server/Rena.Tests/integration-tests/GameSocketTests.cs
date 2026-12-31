@@ -151,8 +151,26 @@ public class GameSocketTests
     }
 
     [Test]
-    public async Task StartupBuildHouseBotImage_FailsAndGetsCaught()
+    public async Task StartupBuildHouseBotImage_FailsAndGetsCaughtWhenServiceFails()
     {
+        _dockerService.ClearReceivedCalls();
+        _dockerService
+            .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .Throws(new TimeoutException());
+        bool success = await RenaServer<TestGame, GameState, GameAction>.BuildHouseBotImage(
+            _app,
+            new RenaOptions() { HouseBotZipPath = "path/file.zip", HouseBotDockerfile = "path/file.dockerfile" }
+        );
+        Assert.That(success, Is.False);
+        await _dockerService
+            .Received(1)
+            .CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
+    }
+
+    [Test]
+    public async Task StartupBuildHouseBotImage_FailsAndGetsCaughtWhenBadArguments()
+    {
+        _dockerService.ClearReceivedCalls();
         _dockerService
             .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
             .Throws(new ArgumentException());
@@ -161,6 +179,21 @@ public class GameSocketTests
             new RenaOptions() { HouseBotZipPath = "path/file.zip", HouseBotDockerfile = "path/file.dockerfile" }
         );
         Assert.That(success, Is.False);
+        await _dockerService
+            .Received(1)
+            .CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
+    }
+
+    [Test]
+    public async Task StartupBuildHouseBotImage_SuccessTest()
+    {
+        _dockerService.ClearReceivedCalls();
+        _dockerService.CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns("host-bot-id");
+        bool success = await RenaServer<TestGame, GameState, GameAction>.BuildHouseBotImage(
+            _app,
+            new RenaOptions() { HouseBotZipPath = "path/file.zip", HouseBotDockerfile = "path/file.dockerfile" }
+        );
+        Assert.That(success, Is.True);
         await _dockerService
             .Received(1)
             .CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
