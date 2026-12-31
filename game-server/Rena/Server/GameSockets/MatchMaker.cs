@@ -102,7 +102,7 @@ internal class MatchMaker<G, S, A>(
                     {
                         if (_availableTestContainers.TryRemove(container, out _))
                         {
-                            logger.LogInformation("Reusing host bot container with container name {botId}", container);
+                            logger.LogInformation("Reusing host bot container with name {botId}", container);
                             Result<Unit> startResult = await dockerService.StartContainerWithIdAsync(container);
                             if (!startResult.IsSuccess)
                             {
