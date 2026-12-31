@@ -1,9 +1,11 @@
 // AI contribution: No substantial AI-generated code
 using System.Collections.Concurrent;
+using System.Globalization;
 using LanguageExt;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rena.GameEngine;
+using Rena.Server.ContainerLogs;
 using Rena.Server.DockerManager;
 using Rena.Server.Rendering;
 using Rena.Utility;
@@ -94,6 +96,14 @@ internal class MatchMaker<G, S, A>(
 
         // TODO #164 add _availableTestContainers check so that we aren't always making new ones
         List<Task> startingContainers = [];
+        string runId = Guid.NewGuid().ToString("N");
+        Dictionary<string, string>? containerLabels = null;
+        if (TryGetParticipantId(playerId, out int participantId))
+        {
+            containerLabels = new() { [DockerContainerEventListener.RunIdLabel] = runId };
+            containerLabels[DockerContainerEventListener.ParticipantIdLabel] = participantId.ToString(CultureInfo.InvariantCulture);
+        }
+
         for (int i = 1; i < numPlayers; i++)
         {
             startingContainers.Add(
@@ -111,7 +121,9 @@ internal class MatchMaker<G, S, A>(
                     int serverPort = serverOptions.Value.ServerPort;
                     Dictionary<string, string> envVars = new() { ["URL"] = $"http://host.docker.internal:{serverPort}/game/connect/test/{botId}" };
                     logger.LogInformation("Starting up host bot {botId}", botId);
-                    Result<Unit> result = await dockerService.CreateAndStartContainerWithIdAsync(botId, _hostBotImageId!, envVars);
+                    Result<Unit> result = containerLabels is null
+                        ? await dockerService.CreateAndStartContainerWithIdAsync(botId, _hostBotImageId!, envVars)
+                        : await dockerService.CreateAndStartContainerWithIdAsync(botId, _hostBotImageId!, envVars, containerLabels);
                     // TODO #164 add graceful retry or let caller know it failed
                     if (!result.IsSuccess)
                     {
@@ -126,6 +138,15 @@ internal class MatchMaker<G, S, A>(
         await Task.WhenAll(startingContainers);
 
         return new(room);
+    }
+
+    private static bool TryGetParticipantId(string playerId, out int participantId)
+    {
+        const string prefix = "PLAYER-";
+        participantId = 0;
+        return playerId.StartsWith(prefix, StringComparison.Ordinal)
+            && int.TryParse(playerId.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out participantId)
+            && participantId > 0;
     }
 
     public async Task BuildHostBotImage(string imageId, string codeZipPath, string dockerFilePath, string language)
