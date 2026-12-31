@@ -73,7 +73,7 @@ public class DockerService : AbstractDockerService, IDockerService
                     return new Result<Unit>(error);
                 }
 
-                return await this._containers.StartContainerAsync(response.ID);
+                return await this._containers.StartContainerAsync(containerId);
             },
             error => Task.FromResult(new Result<Unit>(error))
         );
