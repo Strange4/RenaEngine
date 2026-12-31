@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rena.Generator;
+using Rena.Server.ContainerLogs;
 using Rena.Server.GameSockets;
 using Rena.Server.Rendering;
 
@@ -167,6 +168,40 @@ internal partial class RenaServerHandlers
             return Results.NotFound($"Replay '{replayId}' not found");
         }
         return Results.File(replayPath, contentType: "application/json");
+    }
+
+    public static async Task<IResult> HandleGetContainerLogs(
+        int participantId,
+        int? page,
+        int? pageSize,
+        HttpRequest request,
+        IOptions<RenaOptions> options,
+        IContainerFailureLogStore logStore,
+        CancellationToken cancellationToken
+    )
+    {
+        request.HttpContext.Response.Headers.CacheControl = "no-store";
+        string authorization = request.Headers.Authorization.ToString();
+        if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.Unauthorized();
+        }
+
+        string suppliedToken = authorization["Bearer ".Length..];
+        if (!TokensMatch(suppliedToken, options.Value.AdminToken))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        int requestedPage = page ?? 1;
+        int requestedPageSize = pageSize ?? 3;
+        if (participantId < 1 || requestedPage < 1 || requestedPageSize is < 1 or > 50)
+        {
+            return Results.BadRequest("participantId, page, and pageSize must be positive; pageSize cannot exceed 50");
+        }
+
+        ContainerFailureLogPage result = await logStore.GetPageAsync(participantId, requestedPage, requestedPageSize, cancellationToken);
+        return Results.Ok(result);
     }
 
     public static IResult GetFeatureSetting(string featureKey, CompetitionSettingsState settings)
