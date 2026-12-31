@@ -4,9 +4,13 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using ProtoBuf;
 using Rena.Server;
+using Rena.Server.DockerManager;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Rena.Tests.Integration;
 
@@ -16,8 +20,9 @@ public class GameSocketTests
     private WebApplication _app;
     private HttpClient _client;
     private SignalingTimeProvider _signalingTimeProvider = null!;
+    private IDockerService _dockerService = null!;
 
-    private static WebApplication BuildTestServer(out SignalingTimeProvider signalingTimeProvider)
+    private static WebApplication BuildTestServer(out SignalingTimeProvider signalingTimeProvider, out IDockerService dockerService)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing", Args = [] });
 
@@ -31,6 +36,12 @@ public class GameSocketTests
             }
         );
         builder.SetRenaServices<TestGame, GameState, GameAction>();
+
+        var mockDockerService = Substitute.For<IDockerService>();
+        dockerService = mockDockerService;
+        builder.Services.RemoveAll<IDockerService>();
+        builder.Services.AddSingleton<IDockerService>(sp => mockDockerService);
+        
         var timeProvider = new FakeTimeProvider();
         signalingTimeProvider = new SignalingTimeProvider(timeProvider);
         builder.Services.AddSingleton<TimeProvider>(signalingTimeProvider);
@@ -45,8 +56,7 @@ public class GameSocketTests
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        _app = BuildTestServer(out _signalingTimeProvider);
-
+        _app = BuildTestServer(out _signalingTimeProvider, out _dockerService);
         await _app.StartAsync();
         _client = _app.GetTestClient();
     }
@@ -141,6 +151,15 @@ public class GameSocketTests
     }
 
     [Test]
+    public async Task StartupBuildHouseBotImage_FailsAndGetsCaught()
+    {
+        _dockerService.CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Throws(new ArgumentException());
+        bool success = await RenaServer<TestGame, GameState, GameAction>.BuildHouseBotImage(_app, new RenaOptions(){HouseBotZipPath= "path/file.zip", HouseBotDockerfile= "path/file.dockerfile"});
+        Assert.That(success, Is.False);
+        await _dockerService.Received(1).CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
+    }
+
+    [Test]
     public async Task GameConnectEndpoint_SendJoinAndEnds()
     {
         var playerId1 = "player-123";
@@ -199,7 +218,7 @@ public class GameSocketTests
     [Test]
     public async Task GameConnectEndpoint_ClosedWhenServerShutsDown()
     {
-        var tempApp = BuildTestServer(out _);
+        var tempApp = BuildTestServer(out _, out _);
         await tempApp.StartAsync();
         var tempClient = tempApp.GetTestClient();
         var playerId1 = "player-123";
