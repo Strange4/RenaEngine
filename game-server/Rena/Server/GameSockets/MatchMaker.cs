@@ -106,7 +106,9 @@ internal class MatchMaker<G, S, A>(
                             Result<Unit> startResult = await dockerService.StartContainerWithIdAsync(container);
                             if (!startResult.IsSuccess)
                             {
-                                logger.LogError("Couldn't start the container with id: {botId}", container);
+                                logger.LogError("Couldn't start the container with id: {botId}. Removing it from pool.", container);
+                                await dockerService.DeleteContainerWithIdAsync(container);
+                                _hostBotIds.TryRemove(container, out _);
                                 continue;
                             }
                             _playerRooms[container] = room;

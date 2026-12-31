@@ -239,7 +239,8 @@ public class MatchMakerTests
         Assert.That(room1.IsSuccess, Is.True);
         _matchMaker.RemovePlayer(botId);
 
-        // Even though the player is removed, the reused container fails to start, so a new container should be created
+        // Even though the player is removed, the reused container fails to start,
+        // so a new container should be created and the old container should be deleted
         var exception = new Exception("Failed to start container");
         _dockerService.StartContainerWithIdAsync(Arg.Is(botId)).Returns(Task.FromResult(new LanguageExt.Common.Result<LanguageExt.Unit>(exception)));
 
@@ -249,6 +250,7 @@ public class MatchMakerTests
         Assert.That(room2.IsSuccess, Is.True);
 
         await _dockerService.Received(1).StartContainerWithIdAsync(Arg.Is(firstBotId));
+        await _dockerService.Received(1).DeleteContainerWithIdAsync(Arg.Is(firstBotId));
         await _dockerService
             .Received(2)
             .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
