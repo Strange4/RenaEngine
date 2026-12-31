@@ -1,10 +1,10 @@
 // AI contribution: No substantial AI-generated code
+using System.Globalization;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using LanguageExt;
 using LanguageExt.Common;
 using Microsoft.Extensions.Logging;
-using System.Globalization;
 using static LanguageExt.Prelude;
 
 namespace Rena.Server.DockerManager;

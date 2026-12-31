@@ -1,10 +1,10 @@
 // AI contribution: No substantial AI-generated code
+using System.Globalization;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using LanguageExt.Common;
 using Moq;
 using Rena.Server.DockerManager;
-using System.Globalization;
 
 namespace Rena.Tests.Unit;
 

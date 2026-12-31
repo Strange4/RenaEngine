@@ -240,8 +240,11 @@ public class DockerOrchestratorTests
             operations =>
                 operations.CreateContainerAsync(
                     It.Is<CreateContainerParameters>(parameters =>
-                        parameters.Name == "player-123" && parameters.Image == "image-123" && parameters.Env.Contains("PLAYER_MESSAGE=hello")
-                        && parameters.Labels["rena.participant-id"] == "42" && parameters.Labels["rena.run-id"] == "run-123"
+                        parameters.Name == "player-123"
+                        && parameters.Image == "image-123"
+                        && parameters.Env.Contains("PLAYER_MESSAGE=hello")
+                        && parameters.Labels["rena.participant-id"] == "42"
+                        && parameters.Labels["rena.run-id"] == "run-123"
                     ),
                     default
                 ),
