@@ -12,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
 using Rena.Generator;
+using Rena.Server.ContainerLogs;
 using Rena.Server.DockerManager;
 using Rena.Server.GameSockets;
 using Rena.Server.Rendering;
@@ -41,6 +42,8 @@ internal static class RenaServerSetup
             ];
             return new DockerService(client, logger, strategies);
         });
+        builder.Services.AddSingleton<IContainerFailureLogStore>(_ => new JsonContainerFailureLogStore(renaOptions.ContainerLogsDirectory));
+        builder.Services.AddHostedService<DockerContainerEventListener>();
         builder.Services.AddSingleton<IMatchMaker<G, S, A>, MatchMaker<G, S, A>>();
         builder.Services.AddTransient<GameSocketHandler<G, S, A>>();
         builder.Services.AddSingleton<IGameRoomManager>(sp =>
@@ -73,5 +76,6 @@ internal static class RenaServerSetup
         app.MapPost("/upload/{playerId}", RenaServerHandlers.HandleUpload).DisableAntiforgery();
         app.MapGet("/render/stream/{playerId}", RenaServerHandlers.HandleSSEConnection);
         app.MapGet("/render/replay/{replayId}", RenaServerHandlers.HandleGetReplay);
+        app.MapGet("/internal/container-logs/{participantId:int}", RenaServerHandlers.HandleGetContainerLogs);
     }
 }
