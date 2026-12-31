@@ -6,11 +6,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using ProtoBuf;
 using Rena.Server;
 using Rena.Server.DockerManager;
-using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 
 namespace Rena.Tests.Integration;
 
@@ -41,7 +41,7 @@ public class GameSocketTests
         dockerService = mockDockerService;
         builder.Services.RemoveAll<IDockerService>();
         builder.Services.AddSingleton<IDockerService>(sp => mockDockerService);
-        
+
         var timeProvider = new FakeTimeProvider();
         signalingTimeProvider = new SignalingTimeProvider(timeProvider);
         builder.Services.AddSingleton<TimeProvider>(signalingTimeProvider);
@@ -153,10 +153,17 @@ public class GameSocketTests
     [Test]
     public async Task StartupBuildHouseBotImage_FailsAndGetsCaught()
     {
-        _dockerService.CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Throws(new ArgumentException());
-        bool success = await RenaServer<TestGame, GameState, GameAction>.BuildHouseBotImage(_app, new RenaOptions(){HouseBotZipPath= "path/file.zip", HouseBotDockerfile= "path/file.dockerfile"});
+        _dockerService
+            .CreateOrReplaceImageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .Throws(new ArgumentException());
+        bool success = await RenaServer<TestGame, GameState, GameAction>.BuildHouseBotImage(
+            _app,
+            new RenaOptions() { HouseBotZipPath = "path/file.zip", HouseBotDockerfile = "path/file.dockerfile" }
+        );
         Assert.That(success, Is.False);
-        await _dockerService.Received(1).CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
+        await _dockerService
+            .Received(1)
+            .CreateOrReplaceImageAsync(Arg.Is("host-bot-image-id"), Arg.Is("path/file.zip"), Arg.Is("path/file.dockerfile"), Arg.Is("typescript"));
     }
 
     [Test]
