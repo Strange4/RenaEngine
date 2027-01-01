@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rena.GameEngine;
 using Rena.Server.DockerManager;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 using Rena.Utility;
 
 namespace Rena.Server.GameSockets;

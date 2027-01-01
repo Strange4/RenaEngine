@@ -2,7 +2,7 @@
 using System.Runtime.Serialization;
 using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace Rena.Tests.Integration;
 
@@ -25,6 +25,7 @@ public class TestGame : IGame<GameState, GameAction>
     public readonly GameState State = new() { X = 0 };
     public bool IsOver = false;
     public ILogger? Logger { get; set; }
+    public readonly Dictionary<string, PlayerStatistics> PlayerStatistics = [];
 
     public string GetName() => "Example game";
 
@@ -35,7 +36,10 @@ public class TestGame : IGame<GameState, GameAction>
 
     public Dictionary<string, GameState> DoAction(Dictionary<string, GameAction> actions)
     {
+        string[] availablePlayerColors = ["red", "blue", "green", "orange", "tan", "rebeccapurple"];
         Dictionary<string, GameState> playerStates = [];
+
+        int index = 0;
         foreach (var (player, action) in actions)
         {
             // if they input the number 7 the game is over and they "win"
@@ -49,8 +53,24 @@ public class TestGame : IGame<GameState, GameAction>
             {
                 playerStates.Add(player, State);
             }
+
+            // Set the player statistics
+            if (!this.PlayerStatistics.TryGetValue(player, out PlayerStatistics? stats))
+            {
+                stats = new() { Score = 0, Color = availablePlayerColors[index % availablePlayerColors.Length] };
+                this.PlayerStatistics[player] = stats;
+            }
+
+            stats.Score++;
+
+            index++;
         }
         return playerStates;
+    }
+
+    public Dictionary<string, PlayerStatistics> GetAllPlayerStatistics()
+    {
+        return this.PlayerStatistics;
     }
 
     public bool IsGameOver() => IsOver;

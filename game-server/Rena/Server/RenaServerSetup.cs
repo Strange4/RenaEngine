@@ -13,8 +13,8 @@ using Microsoft.Extensions.Logging;
 using Rena.GameEngine;
 using Rena.Generator;
 using Rena.Server.DockerManager;
+using Rena.Server.Events;
 using Rena.Server.GameSockets;
-using Rena.Server.Rendering;
 
 internal static class RenaServerSetup
 {

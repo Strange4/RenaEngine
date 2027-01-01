@@ -2,15 +2,15 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 
-namespace Rena.Server.Rendering;
+namespace Rena.Server.Events;
 
-public interface IReplayManager
+internal interface IReplayManager
 {
-    Task<string> SaveReplayAsync(string replayId, List<RenderableChange> frames, CancellationToken ct);
+    Task<string> SaveReplayAsync(string replayId, List<UpdateMessage> eventHistory, CancellationToken ct);
     string? GetReplayPath(string replayId);
 }
 
-public class ReplayManager : IReplayManager
+internal class ReplayManager : IReplayManager
 {
     private readonly string _replayPath;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -29,7 +29,7 @@ public class ReplayManager : IReplayManager
         return path;
     }
 
-    public async Task<string> SaveReplayAsync(string replayId, List<RenderableChange> changes, CancellationToken ct)
+    public async Task<string> SaveReplayAsync(string replayId, List<UpdateMessage> eventHistory, CancellationToken ct)
     {
         if (!Directory.Exists(_replayPath))
             Directory.CreateDirectory(_replayPath);
@@ -38,7 +38,7 @@ public class ReplayManager : IReplayManager
         string replayPath = Path.Combine(_replayPath, replayId);
         using (FileStream fs = new(replayPath, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            await JsonSerializer.SerializeAsync(fs, changes, JsonOptions, ct);
+            await JsonSerializer.SerializeAsync(fs, eventHistory, JsonOptions, ct);
         }
         return replayId;
     }

@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Http;
@@ -9,13 +10,15 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rena.Generator;
+using Rena.Server.Events;
 using Rena.Server.GameSockets;
-using Rena.Server.Rendering;
 
 namespace Rena.Server;
 
 internal partial class RenaServerHandlers
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private static bool HasSubmissionEntrypoint(Stream stream)
     {
         using ZipArchive archive = new(stream, ZipArchiveMode.Read, leaveOpen: true);
@@ -135,16 +138,16 @@ internal partial class RenaServerHandlers
             hostAppLifetime.ApplicationStopping
         );
         CancellationToken ct = tokenSource.Token;
-        RenderableBroadcaster broadcaster = manager.GetBroadcasterForPlayer(playerId);
+        GameRoomBroadcaster broadcaster = manager.GetBroadcasterForPlayer(playerId);
 
         context.Response.Headers.ContentType = "text/event-stream";
-        Channel<RenderableChange> channel = broadcaster.Connect();
+        Channel<UpdateMessage> channel = broadcaster.Connect();
         try
         {
             await context.Response.Body.FlushAsync(ct);
-            await foreach (RenderableChange change in channel.Reader.ReadAllAsync(ct))
+            await foreach (UpdateMessage message in channel.Reader.ReadAllAsync(ct))
             {
-                string json = System.Text.Json.JsonSerializer.Serialize(change);
+                string json = JsonSerializer.Serialize(message, JsonOptions);
                 await context.Response.WriteAsync($"event: change\ndata: {json}\n\n", cancellationToken: ct);
                 await context.Response.Body.FlushAsync(ct);
             }

@@ -2,7 +2,7 @@
 using BattleshipServer.Game.Logic;
 using BattleshipServer.Game.Models;
 using Rena.GameEngine;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace BattleshipServer.Game;
 
@@ -77,6 +77,11 @@ public class BattleshipGame : IGame<PlayerState, PlayerAction>
         this.AddPlayerShotsRenderable(renderables, 2, 1);
 
         return renderables;
+    }
+
+    public Dictionary<string, PlayerStatistics> GetAllPlayerStatistics()
+    {
+        return new() { { _player1Id, this.Logic.Player1.Stats }, { _player2Id, this.Logic.Player2.Stats } };
     }
 
     private static void AddMapRenderable(List<GameRenderable> renderables)

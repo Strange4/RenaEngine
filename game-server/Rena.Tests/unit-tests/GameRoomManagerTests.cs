@@ -3,8 +3,8 @@ using System.Net.WebSockets;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Rena.Server.Events;
 using Rena.Server.GameSockets;
-using Rena.Server.Rendering;
 
 namespace Rena.Tests.Unit;
 

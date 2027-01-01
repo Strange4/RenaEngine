@@ -1,7 +1,7 @@
 ﻿// AI contribution: Below 50% AI-generated
 using BattleshipServer.Game;
 using BattleshipServer.Game.Models;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace BattleshipServer.Tests.Unit;
 
@@ -94,25 +94,5 @@ public class BattleshipRenderingTests
         Assert.That(nextStates.ContainsKey("p1"), Is.True); // Currently, the turn does not change if the action is invalid, so the next state is still player 1
         Assert.That(nextStates.ContainsKey("p2"), Is.False);
         Assert.That(_game.Logic.GetPlayer(1).ShotsFired, Is.Empty);
-    }
-
-    // This test is needed: if it fails, it probably means the defaults in Rendering/Renderable.cs changed,
-    // which is a problem because battleship currently assumes that the default are exactly these values: 40 tilesize, [920, 480] resolution
-    [Test]
-    public void TestViewerSetup_DefaultValues()
-    {
-        ViewerSetup setup = new ViewerSetup();
-
-        int[] expected = [920, 480];
-        Assert.That(setup.Resolution, Is.EqualTo(expected));
-    }
-
-    [Test]
-    public void TestViewerSetup_CustomValues()
-    {
-        ViewerSetup setup = new ViewerSetup { Resolution = [1024, 768] };
-
-        int[] expected = [1024, 768];
-        Assert.That(setup.Resolution, Is.EqualTo(expected));
     }
 }

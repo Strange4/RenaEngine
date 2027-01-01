@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Rena.GameEngine;
-using Rena.Server.Rendering;
+using Rena.Server.Events;
 
 namespace Rena.Tests.Unit;
 
