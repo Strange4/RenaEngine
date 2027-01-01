@@ -25,6 +25,7 @@ public interface IDockerService
     );
     public Task<Result<Unit>> KillContainerWithIdAsync(string containerId);
     public Task<Result<Unit>> DeleteContainerWithIdAsync(string containerId);
+    public Task<Result<ContainerListResponse>> GetContainerByNameAsync(string name, bool isRunning = true);
 }
 
 public abstract class AbstractDockerService(IDockerClient dockerClient, ILogger logger)
@@ -72,7 +73,7 @@ public class DockerService : AbstractDockerService, IDockerService
                     return new Result<Unit>(error);
                 }
 
-                return await this._containers.StartContainerAsync(response.ID);
+                return await this._containers.StartContainerAsync(containerId);
             },
             error => Task.FromResult(new Result<Unit>(error))
         );
@@ -147,6 +148,11 @@ public class DockerService : AbstractDockerService, IDockerService
     public Task<Result<Unit>> DeleteContainerWithIdAsync(string containerId)
     {
         return this._containers.DeleteContainerAsync(containerId);
+    }
+
+    public Task<Result<ContainerListResponse>> GetContainerByNameAsync(string name, bool isRunning = true)
+    {
+        return this._containers.GetContainerByNameAsync(name, isRunning);
     }
 
     public Task<Result<Unit>> KillContainerWithIdAsync(string containerId)

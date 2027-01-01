@@ -10,7 +10,7 @@ namespace Rena.Server.DockerManager;
 
 public interface IDockerContainerService
 {
-    Task<Result<ContainerListResponse>> GetContainerByIdAsync(string id, bool isRunning = true);
+    Task<Result<ContainerListResponse>> GetContainerByNameAsync(string name, bool isRunning = true);
 
     Task<Result<CreateContainerResponse>> CreateContainerAsync(
         string imageId,
@@ -58,7 +58,7 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
     {
         try
         {
-            Result<ContainerListResponse> container = await this.GetContainerByIdAsync(id, false);
+            Result<ContainerListResponse> container = await this.GetContainerByNameAsync(id, false);
             return await container.Match(
                 async c =>
                 {
@@ -82,23 +82,23 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
         }
     }
 
-    public async Task<Result<ContainerListResponse>> GetContainerByIdAsync(string id, bool isRunning = true)
+    public async Task<Result<ContainerListResponse>> GetContainerByNameAsync(string name, bool isRunning = true)
     {
-        IDictionary<string, IDictionary<string, bool>> idFilter = new Dictionary<string, IDictionary<string, bool>>()
+        IDictionary<string, IDictionary<string, bool>> nameFilter = new Dictionary<string, IDictionary<string, bool>>()
         {
-            ["id"] = new Dictionary<string, bool>() { { id, true } },
+            ["name"] = new Dictionary<string, bool>() { { name, true } },
         };
         IList<ContainerListResponse> result = await this._client.Containers.ListContainersAsync(
-            new ContainersListParameters() { Filters = idFilter, All = !isRunning }
+            new ContainersListParameters() { Filters = nameFilter, All = !isRunning }
         );
         return result
-            .Find(_ => _.ID == id)
+            .Find(_ => _.Names != null && _.Names.Any(n => n.TrimStart('/') == name))
             .Match(
                 Some: _ => new Result<ContainerListResponse>(_),
                 None: () =>
                 {
                     var isRunningText = isRunning ? "" : "not ";
-                    return new Result<ContainerListResponse>(Error.FromObject($"No container found for {id} that is {isRunningText}running"));
+                    return new Result<ContainerListResponse>(Error.FromObject($"No container found for {name} that is {isRunningText}running"));
                 }
             );
     }
@@ -107,7 +107,7 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
     {
         try
         {
-            Result<ContainerListResponse> container = await this.GetContainerByIdAsync(id, false);
+            Result<ContainerListResponse> container = container = await this.GetContainerByNameAsync(id, false);
             return await container.Match(
                 async c =>
                 {
@@ -133,7 +133,7 @@ public class DockerContainerService(IDockerClient dockerClient, ILogger logger) 
     {
         try
         {
-            Result<ContainerListResponse> container = await this.GetContainerByIdAsync(id);
+            Result<ContainerListResponse> container = await this.GetContainerByNameAsync(id);
             return await container.Match(
                 async c =>
                 {

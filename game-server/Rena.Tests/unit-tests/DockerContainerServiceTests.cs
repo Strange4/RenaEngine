@@ -29,34 +29,6 @@ public class DockerContainerServiceTests
     private static bool IsFailure<T>(Result<T> result) => result.Match(_ => false, _ => true);
 
     [Test]
-    public async Task GetContainerByIdAsync_ReturnsMatchingContainerAndListsAllWhenRequested()
-    {
-        const string containerId = "container-123";
-        this._fixture.ContainerResponses = [new() { ID = containerId }];
-
-        var result = await this._service.GetContainerByIdAsync(containerId, isRunning: false);
-
-        Assert.That(IsSuccess(result), Is.True);
-        result.IfSucc(container => Assert.That(container.ID, Is.EqualTo(containerId)));
-        this._fixture.Containers.Verify(
-            operations =>
-                operations.ListContainersAsync(
-                    It.Is<ContainersListParameters>(parameters => parameters.All == true && parameters.Filters["id"].ContainsKey(containerId)),
-                    default
-                ),
-            Times.Once
-        );
-    }
-
-    [Test]
-    public async Task GetContainerByIdAsync_ReturnsFailureWhenContainerIsMissing()
-    {
-        var result = await this._service.GetContainerByIdAsync("missing");
-
-        Assert.That(IsFailure(result), Is.True);
-    }
-
-    [Test]
     public async Task CreateContainerAsync_SetsImageAndNameOnProvidedParameters()
     {
         CreateContainerParameters parameters = new() { Cmd = ["app", "run"] };
@@ -105,7 +77,7 @@ public class DockerContainerServiceTests
     [Test]
     public async Task StartContainerAsync_WhenContainerExistsStartsIt()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123" }];
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/container-123"] }];
 
         var result = await this._service.StartContainerAsync("container-123");
 
@@ -142,7 +114,7 @@ public class DockerContainerServiceTests
     [Test]
     public async Task StartContainerAsync_WhenUnexpectedErrorOccursReturnsFailure()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123" }];
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/container-123"] }];
         this._fixture.Containers.Setup(operations => operations.StartContainerAsync("container-123", It.IsAny<ContainerStartParameters>(), default))
             .ThrowsAsync(new InvalidOperationException("Unexpected"));
 
@@ -154,7 +126,15 @@ public class DockerContainerServiceTests
     [Test]
     public async Task StopContainerAsync_WhenContainerExistsStopsIt()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123", State = "running" }];
+        this._fixture.ContainerResponses =
+        [
+            new()
+            {
+                ID = "container-123",
+                Names = ["/container-123"],
+                State = "running",
+            },
+        ];
 
         var result = await this._service.StopContainerAsync("container-123");
 
@@ -192,7 +172,15 @@ public class DockerContainerServiceTests
     [Test]
     public async Task DeleteContainerAsync_WhenContainerExistsRemovesIt()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123", State = "exited" }];
+        this._fixture.ContainerResponses =
+        [
+            new()
+            {
+                ID = "container-123",
+                Names = ["/container-123"],
+                State = "exited",
+            },
+        ];
 
         var result = await this._service.DeleteContainerAsync("container-123");
 

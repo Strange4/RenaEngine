@@ -183,9 +183,9 @@ public class MatchMakerTests
         await _dockerService
             .Received(1)
             .CreateAndStartContainerWithIdAsync(Arg.Is(botId), Arg.Is(ImageId), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
-        // Simulating a player disconnecting before the host bot joins
+        // GameRoomManager Unregister is called on both the player and the host bot
         _matchMaker.RemovePlayer(playerId);
-        _matchMaker.RemovePlayer(botId); // Assumption: when player disconnects, RemovePlayer should be called for the host bot.
+        _matchMaker.RemovePlayer(botId);
         var roomResult = await _matchMaker.GetTestRoom(botId, 2);
         Assert.That(roomResult.IsSuccess, Is.False, "When player disconnects and host bot joins, expected failure");
         Assert.That(roomResult.Exception, Is.TypeOf<ArgumentException>(), "Expected ArgumentException when player disconnects and host bot joins");
@@ -193,5 +193,66 @@ public class MatchMakerTests
         await _dockerService
             .Received(1) // Would be 2 if matchmaker didn't stop room creation for host bots when player disconnects
             .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Is(ImageId), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+    }
+
+    [Test]
+    public async Task GetTestRoom_ReusesExistingContainer_WhenAvailable()
+    {
+        await this.BuildImage();
+        string botId = "";
+        _dockerService
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Do<string>(id => botId = id),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
+            .Returns(LanguageExt.Prelude.unit);
+        _dockerService.StartContainerWithIdAsync(Arg.Any<string>()).Returns(LanguageExt.Prelude.unit);
+        var room1 = await _matchMaker.GetTestRoom("player-1", 2);
+        Assert.That(room1.IsSuccess, Is.True);
+
+        // If the player isn't removed from the test room, StartContainerWithIdAsync will not be called
+        // and CreateAndStartContainerWithIdAsync will be called again for the new player
+        _matchMaker.RemovePlayer(botId);
+        var room2 = await _matchMaker.GetTestRoom("player-2", 2);
+        Assert.That(room2.IsSuccess, Is.True);
+
+        await _dockerService.Received(1).StartContainerWithIdAsync(Arg.Is(botId));
+        await _dockerService
+            .Received(1)
+            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
+    }
+
+    [Test]
+    public async Task GetTestRoom_WhenReusedContainerFailsToStart_CreateNewContainer()
+    {
+        await this.BuildImage();
+        string botId = "";
+        _dockerService
+            .CreateAndStartContainerWithIdAsync(
+                Arg.Do<string>(id => botId = id),
+                Arg.Any<string>(),
+                Arg.Any<LanguageExt.Option<IDictionary<string, string>>>()
+            )
+            .Returns(LanguageExt.Prelude.unit);
+        var room1 = await _matchMaker.GetTestRoom("player-1", 2);
+        Assert.That(room1.IsSuccess, Is.True);
+        _matchMaker.RemovePlayer(botId);
+
+        // Even though the player is removed, the reused container fails to start,
+        // so a new container should be created and the old container should be deleted
+        var exception = new Exception("Failed to start container");
+        _dockerService.StartContainerWithIdAsync(Arg.Is(botId)).Returns(Task.FromResult(new LanguageExt.Common.Result<LanguageExt.Unit>(exception)));
+
+        // Save the botId of the first container before the next call to GetTestRoom, since it will be overwritten
+        string firstBotId = botId;
+        var room2 = await _matchMaker.GetTestRoom("player-2", 2);
+        Assert.That(room2.IsSuccess, Is.True);
+
+        await _dockerService.Received(1).StartContainerWithIdAsync(Arg.Is(firstBotId));
+        await _dockerService.Received(1).DeleteContainerWithIdAsync(Arg.Is(firstBotId));
+        await _dockerService
+            .Received(2)
+            .CreateAndStartContainerWithIdAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<LanguageExt.Option<IDictionary<string, string>>>());
     }
 }

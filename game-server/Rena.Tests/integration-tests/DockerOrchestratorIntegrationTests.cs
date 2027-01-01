@@ -100,7 +100,7 @@ public sealed class DockerOrchestratorIntegrationTests
                 Assert.That(stdout + stderr, Is.EqualTo(expectedOutput), "The container should log the ZIP payload.");
             }
 
-            var stopResult = await this._orchestrator.KillContainerWithIdAsync(this._api.ContainerId);
+            var stopResult = await this._orchestrator.KillContainerWithIdAsync(this._api.ContainerName);
             Assert.That(stopResult.Match(_ => true, _ => false), Is.True, "The orchestrator should stop the running container.");
             Assert.That(this._api.ContainerRunning, Is.False, "The mock daemon should report the container as stopped.");
 
@@ -214,7 +214,7 @@ public sealed class DockerOrchestratorIntegrationTests
             (string stdout, string stderr) = await logs.ReadOutputToEndAsync(CancellationToken.None);
             Assert.That(stdout + stderr, Is.EqualTo(expectedOutput + Environment.NewLine));
 
-            var stopResult = await this._orchestrator.KillContainerWithIdAsync(this._api.ContainerId);
+            var stopResult = await this._orchestrator.KillContainerWithIdAsync(this._api.ContainerName);
             Assert.That(stopResult.Match(_ => true, _ => false), Is.True, "The orchestrator should stop the running container.");
         }
         finally

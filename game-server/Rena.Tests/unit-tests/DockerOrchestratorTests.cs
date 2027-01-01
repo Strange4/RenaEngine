@@ -229,7 +229,7 @@ public class DockerOrchestratorTests
     [Test]
     public async Task CreateAndStartContainerWithIdAsync_CreatesAndStartsContainer()
     {
-        this._fixture.ContainerResponses = [new() { ID = this._fixture.CreateContainerResponse.ID }];
+        this._fixture.ContainerResponses = [new() { ID = this._fixture.CreateContainerResponse.ID, Names = ["/player-123"] }];
         Dictionary<string, string> envVars = new() { ["PLAYER_MESSAGE"] = "hello" };
 
         var result = await this._service.CreateAndStartContainerWithIdAsync("player-123", "image-123", envVars);
@@ -269,7 +269,7 @@ public class DockerOrchestratorTests
     [Test]
     public async Task StartContainerWithIdAsync_DelegatesToContainerService()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123" }];
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/container-123"] }];
 
         var result = await this._service.StartContainerWithIdAsync("container-123");
 
@@ -283,7 +283,7 @@ public class DockerOrchestratorTests
     [Test]
     public async Task KillContainerWithIdAsync_StopsContainer()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123" }];
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/container-123"] }];
 
         var result = await this._service.KillContainerWithIdAsync("container-123");
 
@@ -297,7 +297,15 @@ public class DockerOrchestratorTests
     [Test]
     public async Task DeleteContainerWithIdAsync_RemovesContainer()
     {
-        this._fixture.ContainerResponses = [new() { ID = "container-123", State = "exited" }];
+        this._fixture.ContainerResponses =
+        [
+            new()
+            {
+                ID = "container-123",
+                Names = ["/container-123"],
+                State = "exited",
+            },
+        ];
         var result = await this._service.DeleteContainerWithIdAsync("container-123");
 
         Assert.That(IsSuccess(result), Is.True);
@@ -319,6 +327,16 @@ public class DockerOrchestratorTests
             operations => operations.RemoveContainerAsync("container-123", It.IsAny<ContainerRemoveParameters>(), default),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GetContainerByNameAsync_DelegatesToContainerService()
+    {
+        this._fixture.ContainerResponses = [new() { ID = "container-123", Names = ["/test-name"] }];
+
+        var result = await this._service.GetContainerByNameAsync("test-name", false);
+
+        Assert.That(IsSuccess(result), Is.True);
     }
 
     private sealed class TestDockerBuildContextStrategy(string languageName) : IDockerBuildContextStrategy
